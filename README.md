@@ -6,11 +6,11 @@
   <h1>RZip</h1>
   <p>Create, split and extract archives in Finder. Your files stay on your Mac.</p>
   <p>
-    <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.3"><img src="docs/badges/version.svg" alt="Release v0.1.3"></a>
+    <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.4"><img src="docs/badges/version.svg" alt="Release v0.1.4"></a>
     <img src="docs/badges/platform.svg" alt="macOS on Apple Silicon">
     <a href="LICENSE"><img src="docs/badges/license.svg" alt="Code licensed under Apache 2.0"></a>
   </p>
-  <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.3/RZip-0.1.3-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
+  <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
   <p><a href="#installation">Installation</a> · <a href="docs/usage.md">User guide</a> · <a href="#formats">Formats</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#build-and-run">Build from source</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/welcome-dark.png">
@@ -24,11 +24,11 @@ RZip is a native macOS app with English and Hungarian menus. Drop a folder onto 
 
 Upgrading from 0.1.0 or earlier? Recheck your preferences and Finder services after installation. The app identifier changed in build 3.
 
-1. On an **Apple Silicon Mac running macOS 12 or later**, download the [DMG](https://github.com/norbertkapuy/RZip/releases/download/v0.1.3/RZip-0.1.3-arm64.dmg). Compare the output of `shasum -a 256 RZip-0.1.3-arm64.dmg` in the download folder with [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.3/SHA256SUMS).
+1. On an **Apple Silicon Mac running macOS 12 or later**, download the [DMG](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg). Compare the output of `shasum -a 256 RZip-0.1.4-arm64.dmg` in the download folder with [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/SHA256SUMS).
 2. Open the disk image, drag **RZip** to **Applications**, eject the image and open RZip from Applications.
 3. RZip uses an ad hoc signature without Apple notarization. If macOS blocks an unidentified developer, check the source and checksum before using [System Settings → Privacy & Security → Open Anyway](https://support.apple.com/en-us/102445). Stop if macOS reports damage or malware.
 
-Install 0.1.3 manually once. Use **RZip → Check for Updates…** or **Settings → Updates** for daily checks or installation on quit. Checks are manual by default.
+If you have 0.1.3, choose **RZip → Check for Updates…** to move to the new update channel. For 0.1.2 or earlier, install the DMG manually. Use **Settings → Updates** for daily checks or installation on quit. Checks are manual by default.
 
 ## Right-click in Finder
 

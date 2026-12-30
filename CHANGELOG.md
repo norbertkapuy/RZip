@@ -1,5 +1,9 @@
 # RZip changelog
 
+## 0.1.4 · Build 6
+
+- Get signed Sparkle updates and downloads from the main RZip repository. Version 0.1.3 can update directly to this build.
+
 ## 0.1.3 · Build 5
 
 - Check for signed updates from RZip-Releases. Optionally check daily or install on quit.

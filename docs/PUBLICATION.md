@@ -1,6 +1,6 @@
 # Distribution checklist
 
-Official downloads and matching CAB relink kits are available from [RZip Releases](https://github.com/norbertkapuy/RZip-Releases/releases). Compare the downloaded files with SHA256SUMS for that release.
+Official downloads and matching CAB relink kits are available from [RZip Releases](https://github.com/norbertkapuy/RZip/releases). Compare the downloaded files with SHA256SUMS for that release.
 
 Before distributing a build, review the following items.
 
