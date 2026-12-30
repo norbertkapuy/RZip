@@ -41,3 +41,11 @@ python3 scripts/compare_formats.py "$BEFORE" "$SCRATCH" --formats tar --tools be
 | Earlier development harness | `5e79357d20d0738ec910f3961b610a4c09248e716264f2a2bd3bb749e40b0ec5` |
 | BetterZip 7za | `3df5d40133eb31435ed8cd2b02df3cbf9f290f0938f446be30f954859e520fab` |
 | Keka launcher | `51c730ac9b3d385434fff9e96d0881a458d1fb9513970fffe61b874068085d27` |
+
+## Additional ZIP comparison with Keka and BetterZip
+
+[Raw measurements](zip-helpers.jsonl) · [Driver](../../scripts/zip_helpers.py)
+
+This separate session adds 72 timed operations and 12 warm-ups to the original 400 measurements and 79 warm-ups. All passed the same content checks. RZip ran again alongside Keka 1.6.8’s 7zz CLI and BetterZip 6.2.1’s bundled 7za. Both comparison commands used ZIP Deflate level 6. Each tool ran first twice per operation and input. For each input all three read the same Python-generated ZIP, identified by SHA-256. Creation times include writing the archive. Apple ditto verified the outputs outside the timer.
+
+With the engine harness and SCRATCH prepared as above, run `python3 scripts/zip_helpers.py "$SCRATCH" > zip-helpers.jsonl`.

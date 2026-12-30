@@ -26,26 +26,32 @@ Create ZIP, 7z and RAR archives directly from Finder. Drop a folder onto the Doc
 
 We measured the **RZip 0.1.5 Rust engine** in Balanced mode on an M3 Max running macOS 27.3. Times are medians in **milliseconds** after one warm-up. Lower is better. Each extractor received the same archive for a given test. We checked paths, file sizes and SHA-256 hashes after every run.
 
-### ZIP · creation time, size and extraction time
+### ZIP · RZip vs Keka, BetterZip, 7-Zip and Apple
 
 | Input | Tool | Create (ms) | ZIP (MiB) | Extract (ms) |
 | --- | --- | ---: | ---: | ---: |
-| 64 mixed files · 128 MiB | **RZip 0.1.5** | 239.4 | 81.38 | 49.9 |
+| 64 mixed files · 128 MiB | **RZip 0.1.5** | 240.2 | 81.38 | 52.4 |
+| 64 mixed files · 128 MiB | Keka 1.6.8 CLI | 499.4 | 79.35 | 239.0 |
+| 64 mixed files · 128 MiB | BetterZip 6.2.1 · 7za | 437.4 | 79.35 | 193.0 |
+| 64 mixed files · 128 MiB | **RZip 0.1.5** (Apple / 7-Zip test) | 239.4 | 81.38 | 49.9 |
 | 64 mixed files · 128 MiB | 7-Zip 26.06 | 445.7 | 79.35 | 202.9 |
 | 64 mixed files · 128 MiB | Apple ditto | 2,536.8 | 80.52 | 78.0 |
 | 64 mixed files · 128 MiB | Apple Archive Utility | 3,258.2 | 80.52 | 754.2 |
-| 512 text files · 8 MiB | **RZip 0.1.5** | 22.5 | 2.37 | 74.2 |
+| 512 text files · 8 MiB | **RZip 0.1.5** | 25.5 | 2.37 | 90.7 |
+| 512 text files · 8 MiB | Keka 1.6.8 CLI | 89.8 | 2.25 | 128.3 |
+| 512 text files · 8 MiB | BetterZip 6.2.1 · 7za | 58.2 | 2.25 | 103.5 |
+| 512 text files · 8 MiB | **RZip 0.1.5** (Apple / 7-Zip test) | 22.5 | 2.37 | 74.2 |
 | 512 text files · 8 MiB | 7-Zip 26.06 | 56.6 | 2.25 | 95.9 |
 | 512 text files · 8 MiB | Apple ditto | 299.8 | 2.46 | 153.3 |
 | 512 text files · 8 MiB | Apple Archive Utility | 800.7 | 2.49 | 690.5 |
 
-The mixed folder pairs sensor records with random data in each file. The small files are 16 KiB each. We timed four runs per tool. Archive Utility includes a fresh app launch and shutdown. The other three run from the command line.
+The mixed folder pairs sensor records with random data in each file. The small files are 16 KiB each. For each input, the first three rows compare RZip with Keka’s CLI and BetterZip’s bundled 7za over six runs. The next four rows show the original four-run comparison with 7-Zip and Apple. We measured RZip in both sessions. Only Archive Utility includes a full desktop launch and shutdown.
 
 ### 7z · compression against Keka and extraction against BetterZip’s 7za
 
 RZip produced a slightly smaller archive on all four inputs. It extracted Keka’s archives faster than BetterZip’s bundled 7za in **46 of 48 runs**. The size difference was just 215 bytes on the distinct CSVs.
 
-| Input | RZip create (ms) | Keka create (ms) | RZip bytes | Keka bytes | RZip extract (ms) | 7za extract (ms) |
+| Input | RZip create (ms) | Keka create (ms) | RZip bytes | Keka bytes | RZip extract (ms) | BetterZip 7za extract (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Mixed files · 16 MiB | **140.4** | 1,390.3 | **8,531,647** | 8,538,517 | **26.48** | 28.23 |
 | Repeated text · 16 MiB | **155.9** | 2,352.4 | **144,178** | 145,792 | **21.05** | 24.74 |
