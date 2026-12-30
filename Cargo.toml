@@ -1,0 +1,14 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+[workspace.package]
+version = "0.1.3"
+edition = "2024"
+publish = false
+[workspace.dependencies]
+zipbase = { path = "crates/zipbase" }
+anyhow = "1"
+tempfile = "3"
+[profile.release]
+opt-level = 3
+debug = false

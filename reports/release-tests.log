@@ -1,0 +1,280 @@
+/opt/homebrew/bin/7zz
+/usr/bin/zip
+/usr/bin/bsdtar
+/usr/bin/xar
+/opt/homebrew/bin/xz
+/opt/homebrew/bin/zstd
+/usr/bin/gzip
+/usr/bin/bzip2
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: aarch64-apple-darwin
+release: 1.101.0
+LLVM version: 23.1.8
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+    Checking zipbase v0.1.2 (crates/zipbase)
+    Checking zipformat v0.1.2 (crates/zipformat)
+    Checking tarformat v0.1.2 (crates/tarformat)
+    Checking rarformat v0.1.2 (crates/rarformat)
+    Checking extraformat v0.1.2 (crates/extraformat)
+    Checking sevenformat v0.1.2 (crates/sevenformat)
+    Checking engine v0.1.2 (crates/engine)
+    Checking desktop v0.1.2 (crates/desktop)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.00s
+   Compiling zipbase v0.1.2 (crates/zipbase)
+   Compiling tarformat v0.1.2 (crates/tarformat)
+   Compiling zipformat v0.1.2 (crates/zipformat)
+   Compiling sevenformat v0.1.2 (crates/sevenformat)
+   Compiling rarformat v0.1.2 (crates/rarformat)
+   Compiling extraformat v0.1.2 (crates/extraformat)
+   Compiling engine v0.1.2 (crates/engine)
+   Compiling desktop v0.1.2 (crates/desktop)
+    Finished `release` profile [optimized] target(s) in 3.82s
+     Running unittests src/main.rs (target/release/build/desktop/abc5922ece69b75d/out/desktop-abc5922ece69b75d)
+
+running 14 tests
+test errors::keep_paths_and_nested_errors ... ok
+test controls::appkit_controls_provide_the_selectors_used_by_forms ... ok
+test incoming::tests::finder_batch_keeps_order_and_decodes_only_local_files ... ok
+test incoming::tests::finder_selectors_register_and_empty_service_request_returns_message ... ok
+test incoming::tests::legacy_services_filenames_keep_the_whole_selection ... ok
+test incoming::tests::private_services_pasteboard_keeps_the_whole_selection ... ok
+test settings::invalid_preferences_restore_defaults ... ok
+test settings::saved_settings_survive_reopening_the_store ... ok
+test table::tests::archive_selection_respects_folder_boundaries_at_scale ... ok
+test table::tests::nested_choices_never_double_count ... ok
+test tests::custom_size_and_validation ... ok
+test tests::existing_files_keep_their_names ... ok
+test tests::secure_form ... ok
+test self_check::application_roundtrip ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running unittests src/lib.rs (target/release/build/engine/ce263fdf32631f84/out/engine-ce263fdf32631f84)
+
+running 3 tests
+test intake::suffixes ... ok
+test publish::tests::conflict_rollback ... ok
+test finder_extract_no_overwrite ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/matrix.rs (target/release/build/engine/334143dbf71456ef/out/matrix-334143dbf71456ef)
+
+running 34 tests
+test an_existing_middle_volume_protects_the_whole_set ... ok
+test ambiguous_source_names_and_symlinks_are_rejected ... ok
+test collision_and_cancellation_preserve_existing_data ... ok
+test bz2 ... ok
+test gz ... ok
+test incompatible_password_settings_never_fall_back_to_plaintext ... ok
+test independent_limit_includes_the_closed_zip_headers ... ok
+test oversize_is_actionable_without_publishing_a_partial_set ... ok
+test rar ... ok
+test seven ... ok
+test split_rar::independent ... ok
+test folder_selection_and_many_entries ... ok
+test split_rar::password_independent ... ok
+test split_rar::volumes ... ok
+test split_rar::password_volumes ... ok
+test split_seven::independent ... ok
+test split_seven::password_volumes ... ok
+test split_seven::volumes ... ok
+test split_zip::independent ... ok
+test split_seven::password_independent ... ok
+test split_zip::password_volumes ... ok
+test split_zip::password_independent ... ok
+test tar ... ok
+test split_zip::volumes ... ok
+test tar_gz ... ok
+test tar_bz2 ... ok
+test tar_zst ... ok
+test tar_xz ... ok
+test xz ... ok
+test zip ... ok
+test truncated_archive_never_publishes_files ... ok
+test zip64_by_size ... ok
+test zst ... ok
+test zip64_by_count ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.99s
+
+     Running unittests src/lib.rs (target/release/build/extraformat/7a57286e9c9b840e/out/extraformat-7a57286e9c9b840e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/archives.rs (target/release/build/extraformat/4a3c906a5b249120/out/archives-4a3c906a5b249120)
+
+running 10 tests
+test cpio_crc_and_path_safety ... ok
+test cabinet_codecs ... ok
+test cpio_newc ... ok
+test cpio_odc ... ok
+test iso_9660 ... ok
+test native_xar_and_corrupted_header ... ok
+test truncated_and_cancelled ... ok
+test unicode_names_and_subdirectory_selection ... ok
+test xar ... ok
+test libmspack_and_makecab ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/lib.rs (target/release/build/rarformat/bfda63db79832432/out/rarformat-bfda63db79832432)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/roundtrip.rs (target/release/build/rarformat/7e51f30051c7b894/out/roundtrip-7e51f30051c7b894)
+
+running 7 tests
+test empty_password_cancel_and_profiles ... ok
+test corrupt_stored_volume_and_interrupted_series ... ok
+test large_store_stream ... ok
+test external_7zip_reads_our_outputs ... ok
+test normal_encrypted_split_and_missing ... ok
+test reject_links_and_preserve_existing_output ... ok
+test read_external_rar4_and_rar5 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running unittests src/lib.rs (target/release/build/sevenformat/c608c01fd69ed3e6/out/sevenformat-c608c01fd69ed3e6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/codec.rs (target/release/build/sevenformat/65d747542a4a53d9/out/codec-65d747542a4a53d9)
+
+running 9 tests
+test cancellation_and_credentials ... ok
+test encrypted_body_with_clear_header ... ok
+test encrypted_parts_and_selection ... ok
+test large_lzma2_stream ... ok
+test no_link_or_existing_destination ... ok
+test plain_and_corrupt ... ok
+test stored_payload_keeps_password_protection ... ok
+test unsafe_entry_is_refused ... ok
+test interop_7zz ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running unittests src/lib.rs (target/release/build/tarformat/5dbfde1629b333c1/out/tarformat-5dbfde1629b333c1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/interop.rs (target/release/build/tarformat/54829fae08401522/out/interop-54829fae08401522)
+
+running 10 tests
+test gz ... ok
+test tar ... ok
+test bz2 ... ok
+test tar_gz ... ok
+test tar_bz2 ... ok
+test tar_zst ... ok
+test tar_xz ... ok
+test tgz_alias ... ok
+test zst ... ok
+test xz ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/safety.rs (target/release/build/tarformat/2777c6fb76e08818/out/safety-2777c6fb76e08818)
+
+running 7 tests
+test detect_tar_by_contents_when_outer_extension_is_generic ... ok
+test invalid_checksums_and_oversized_extension_are_rejected ... ok
+test no_silent_fallback_or_overwrite ... ok
+test reject_damaged_payloads_and_invalid_trailers ... ok
+test reject_truncated_tar_end_marker ... ok
+test reject_unsupported_and_unsafe_tar_entries ... ok
+test multiblock_xz_round_trip ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (target/release/build/zipbase/2bf38ad27a1755fe/out/zipbase-2bf38ad27a1755fe)
+
+running 4 tests
+test tests::name_conflicts_include_parents ... ok
+test tests::rejects_paths_on_both_platforms ... ok
+test tests::cancelled_during_io ... ok
+test tests::simulated_disk_full_short_and_excess_entries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/zipformat/5c4f2f54a05137a7/out/zipformat-5c4f2f54a05137a7)
+
+running 2 tests
+test volumes::tests::rejects_truncated_zip64_offsets ... ok
+test volumes::tests::large_offset_preserves_comment_and_zip64_sizes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/codec.rs (target/release/build/zipformat/0eebefd504afbaf6/out/codec-0eebefd504afbaf6)
+
+running 7 tests
+test levels_and_cancel ... ok
+test reject_paths_and_links ... ok
+test rejects_symlink_volume ... ok
+test roundtrips_and_errors ... ok
+test reference_tools ... ok
+test zip64_entry_count ... ok
+test zip64_large_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.74s
+
+     Running tests/interop.rs (target/release/build/zipformat/b53d67b0fefb00bf/out/interop-b53d67b0fefb00bf)
+
+running 2 tests
+test threezip_to_zip4j_aes256_split ... ok
+test zip4j_to_3zip_aes256_split ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+   Doc-tests engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests extraformat
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests rarformat
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sevenformat
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tarformat
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests zipbase
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests zipformat
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,11 @@
+[package]
+name = "rarformat"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+anyhow.workspace = true
+tempfile.workspace = true
+zipbase.workspace = true
+rar-rs = { version = "=0.25.0", features = ["parallel"] }
+crc32fast = "1"

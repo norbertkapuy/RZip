@@ -1,0 +1,15 @@
+[package]
+name = "sevenformat"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+zipbase.workspace = true
+sevenz-rust2 = { version = "=0.30.0", default-features = false, features = ["compress", "aes256", "bzip2", "ppmd", "deflate", "lz4"] }
+libc = "0.2"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+
+[dev-dependencies]
+tempfile.workspace = true

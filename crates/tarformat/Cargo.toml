@@ -1,0 +1,17 @@
+[package]
+name = "tarformat"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+anyhow.workspace = true
+zipbase.workspace = true
+tar = { version = "0.4.47", default-features = false }
+flate2 = { version = "1.2", default-features = false, features = ["zlib-rs", "runtime_detection"] }
+# The default libbz2-rs-sys implementation is Rust. Do not select bzip2-sys.
+bzip2 = "0.6.1"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "encoder", "xz"] }
+zstandard = "0.1.9"
+
+[dev-dependencies]
+tempfile.workspace = true

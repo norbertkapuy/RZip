@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>RZip</string>
+  <key>CFBundleDisplayName</key><string>RZip</string>
+  <key>CFBundleIdentifier</key><string>io.github.norbertkapuy.RZip</string>
+  <key>CFBundleExecutable</key><string>RZip</string>
+  <key>CFBundleIconFile</key><string>RZip</string>
+  <key>CFBundleIconName</key><string>RZip</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>hu</string></array>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.3</string>
+  <key>SUFeedURL</key><string>https://raw.githubusercontent.com/norbertkapuy/RZip-Releases/main/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>cHafmyhYo0VUQmA9s97q8PQsry3Gf4id6KcyDxTypg0=</string>
+  <key>SURequireSignedFeed</key><true/>
+  <key>SUVerifyUpdateBeforeExtraction</key><true/>
+  <key>SUEnableAutomaticChecks</key><false/>
+  <key>SUAutomaticallyUpdate</key><false/>
+  <key>SUScheduledCheckInterval</key><integer>86400</integer>
+  <key>CFBundleVersion</key><string>5</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSDocumentsFolderUsageDescription</key><string>RZip needs access to Documents to compress selected files and save extracted items.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>RZip needs access to Downloads to open and save archives.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>RZip needs access to Desktop to read selected files and save results.</string>
+  <key>LSMultipleInstancesProhibited</key><true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Archive</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array>
+        <string>public.archive</string><string>public.zip-archive</string>
+        <string>org.7-zip.7-zip-archive</string><string>com.rarlab.rar-archive</string>
+        <string>public.tar-archive</string><string>org.gnu.gnu-zip-archive</string>
+        <string>public.iso-image</string><string>com.apple.xar-archive</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>Items to Compress</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>public.data</string><string>public.folder</string><string>public.item</string></array>
+    </dict>
+  </array>
+  <key>NSServices</key><array>
+    <dict>
+      <key>NSMenuItem</key><dict><key>default</key><string>Compress with RZip…</string></dict>
+      <key>NSMessage</key><string>compressWithRZip</string>
+      <key>NSPortName</key><string>RZip</string>
+      <key>NSSendTypes</key><array><string>public.file-url</string><string>NSFilenamesPboardType</string></array>
+      <key>NSRequiredContext</key><dict/>
+    </dict>
+  </array>
+</dict></plist>

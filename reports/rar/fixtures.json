@@ -1,0 +1,259 @@
+{
+  "source_commit": "51ea7dc09262bd56cd191159acddea31bee65c5b",
+  "archives": [
+    {
+      "file": "rar4-encrypted-junrar.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/password/rar4-encrypted-junrar.rar",
+      "bytes": 148,
+      "sha256": "d8c3117434d142cfdb479ffd08c6239126f7805e0547907578a41b3740668735"
+    },
+    {
+      "file": "rar4-password-junrar.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/password/rar4-password-junrar.rar",
+      "bytes": 110,
+      "sha256": "6eaba6677e056caee5548669eed13ac932e6a8ac150d6c5c69ae95d23f002588"
+    },
+    {
+      "file": "rar4-solid.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/solid/rar4-solid.rar",
+      "bytes": 464,
+      "sha256": "b158d4b0e3506f04fcaff18db9b369b573fd54f313062c7b8c622cb33b9c5da4"
+    },
+    {
+      "file": "rar4.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/rar4.rar",
+      "bytes": 123,
+      "sha256": "91e21f4126181790429f5e5ecdefedae6d6883ed6b4b396fc94d4ed6b32c065a"
+    },
+    {
+      "file": "rar5-encrypted-junrar.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/password/rar5-encrypted-junrar.rar",
+      "bytes": 254,
+      "sha256": "eedcde5498c9f7b7431b524b44f481184b08e64a7274a2f29d8b9d11850790b9"
+    },
+    {
+      "file": "rar5-password-junrar.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/password/rar5-password-junrar.rar",
+      "bytes": 149,
+      "sha256": "3fd635f8e1b880d10c1fea72ab3b2487309d8699dabb3869c3a3b489ec36ee92"
+    },
+    {
+      "file": "rar5-solid.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/solid/rar5-solid.rar",
+      "bytes": 423,
+      "sha256": "d004997e805cb7bb47bd73904aae113f81ee1d82d80bed9372c5dd64d1684754"
+    },
+    {
+      "file": "rar5.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/rar5.rar",
+      "bytes": 130,
+      "sha256": "aaf1a7d974f302f181720280151053f15ef1119b13d2f7bf9fddf2163bbf1701"
+    },
+    {
+      "file": "vols.part1.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/volumes/rar5-part/vols.part1.rar",
+      "bytes": 102400,
+      "sha256": "ddaf78bff5027a1353f979f52ab106876fc995439d181c45fc889c35db3d1fa3"
+    },
+    {
+      "file": "vols.part2.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/volumes/rar5-part/vols.part2.rar",
+      "bytes": 102400,
+      "sha256": "52728df218da3f7bb96f3c295ba9ef95095104bb37be9a513632a3869caa5768"
+    },
+    {
+      "file": "vols.part3.rar",
+      "url": "https://raw.githubusercontent.com/junrar/junrar/51ea7dc09262bd56cd191159acddea31bee65c5b/src/test/resources/com/github/junrar/volumes/rar5-part/vols.part3.rar",
+      "bytes": 46323,
+      "sha256": "93823ff8c62b7f141ea81540d6e5c106c5018ed037f5cb47ec62aba0c90bc73e"
+    }
+  ],
+  "contents": {
+    "rar4-encrypted-junrar.rar": [
+      {
+        "name": "file1.txt",
+        "size": 6,
+        "sha256": "ecdc5536f73bdae8816f0ea40726ef5e9b810d914493075903bb90623d97b1d8",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar4-password-junrar.rar": [
+      {
+        "name": "file1.txt",
+        "size": 6,
+        "sha256": "ecdc5536f73bdae8816f0ea40726ef5e9b810d914493075903bb90623d97b1d8",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar4-solid.rar": [
+      {
+        "name": "file1.txt",
+        "size": 6,
+        "sha256": "ecdc5536f73bdae8816f0ea40726ef5e9b810d914493075903bb90623d97b1d8",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file2.txt",
+        "size": 6,
+        "sha256": "67ee5478eaadb034ba59944eb977797b49ca6aa8d3574587f36ebcbeeb65f70e",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file3.txt",
+        "size": 6,
+        "sha256": "94f6e58bd04a4513b8301e75f40527cf7610c66d1960b26f6ac2e743e108bdac",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file4.txt",
+        "size": 6,
+        "sha256": "899e08f22584531d18a4ec45a5dd1daef683ea941daa8c95969f1fe5c08a8137",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file5.txt",
+        "size": 6,
+        "sha256": "2dbe9e279b85ee61cab10513c39791a2ce4bad678906832551afd1446c24bbe3",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file6.txt",
+        "size": 6,
+        "sha256": "6533870544daa5db6e1f35b346390e92403b2f3eab8839f3e251fae53c699492",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file7.txt",
+        "size": 6,
+        "sha256": "ae66f7a411a2c31287c836faf537fb650ea34869571c462c153a3c71544e5679",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file8.txt",
+        "size": 6,
+        "sha256": "3b8badb856a190fe3a35a85c9ee6a806986f51e2125f02c46ba9e42a50559acd",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file9.txt",
+        "size": 6,
+        "sha256": "9c03f1a0e14af0400b2fd4942754c99718d2a247ab10820f3f2523ffc9e7760b",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar4.rar": [
+      {
+        "name": "FILE1.TXT",
+        "size": 7,
+        "sha256": "2b69a7f7ba9698a49a49a33d4857610b4408109ff096e5d5ec2a1394cf33314a",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "FILE2.TXT",
+        "size": 7,
+        "sha256": "24040d7b811b76bf0b32993100e66d4d2dadd90ca3e5d250c17a0f20491a3531",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar5-encrypted-junrar.rar": [
+      {
+        "name": "file1.txt",
+        "size": 6,
+        "sha256": "ecdc5536f73bdae8816f0ea40726ef5e9b810d914493075903bb90623d97b1d8",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar5-password-junrar.rar": [
+      {
+        "name": "file1.txt",
+        "size": 6,
+        "sha256": "ecdc5536f73bdae8816f0ea40726ef5e9b810d914493075903bb90623d97b1d8",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar5-solid.rar": [
+      {
+        "name": "file1.txt",
+        "size": 6,
+        "sha256": "ecdc5536f73bdae8816f0ea40726ef5e9b810d914493075903bb90623d97b1d8",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file2.txt",
+        "size": 6,
+        "sha256": "67ee5478eaadb034ba59944eb977797b49ca6aa8d3574587f36ebcbeeb65f70e",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file3.txt",
+        "size": 6,
+        "sha256": "94f6e58bd04a4513b8301e75f40527cf7610c66d1960b26f6ac2e743e108bdac",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file4.txt",
+        "size": 6,
+        "sha256": "899e08f22584531d18a4ec45a5dd1daef683ea941daa8c95969f1fe5c08a8137",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file5.txt",
+        "size": 6,
+        "sha256": "2dbe9e279b85ee61cab10513c39791a2ce4bad678906832551afd1446c24bbe3",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file6.txt",
+        "size": 6,
+        "sha256": "6533870544daa5db6e1f35b346390e92403b2f3eab8839f3e251fae53c699492",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file7.txt",
+        "size": 6,
+        "sha256": "ae66f7a411a2c31287c836faf537fb650ea34869571c462c153a3c71544e5679",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file8.txt",
+        "size": 6,
+        "sha256": "3b8badb856a190fe3a35a85c9ee6a806986f51e2125f02c46ba9e42a50559acd",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "file9.txt",
+        "size": 6,
+        "sha256": "9c03f1a0e14af0400b2fd4942754c99718d2a247ab10820f3f2523ffc9e7760b",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "rar5.rar": [
+      {
+        "name": "FILE1.TXT",
+        "size": 7,
+        "sha256": "2b69a7f7ba9698a49a49a33d4857610b4408109ff096e5d5ec2a1394cf33314a",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "FILE2.TXT",
+        "size": 7,
+        "sha256": "24040d7b811b76bf0b32993100e66d4d2dadd90ca3e5d250c17a0f20491a3531",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ],
+    "vols.part1.rar": [
+      {
+        "name": "note.txt",
+        "size": 128,
+        "sha256": "73445cfe9a3c3b7ed4c6d90a8ce8b44f57421686a3f7e7aae9d1f7de9920c20e",
+        "reference": "7-Zip arm64 26.06"
+      },
+      {
+        "name": "spanned.bin",
+        "size": 250000,
+        "sha256": "6157b5e54e84c4e31adfe9db24111627c8e080d5d7ba8fc83587e07b40191945",
+        "reference": "7-Zip arm64 26.06"
+      }
+    ]
+  }
+}

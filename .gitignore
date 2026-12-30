@@ -1,0 +1,22 @@
+/.tools/
+/target/
+/dist/
+/reports/tmp/
+.DS_Store
+/docs/haladas.md
+/reports/*.log
+!/reports/release-tests.log
+.env
+.env.*
+*.p12
+*.p8
+*.pem
+*.key
+__pycache__/
+
+# Local coordination files and design drafts
+/AGENTS.md
+/LOG.md
+/STATE.md
+/PROJECT.md
+/output/

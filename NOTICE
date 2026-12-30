@@ -1,0 +1,19 @@
+RZip
+Copyright 2026 Norbert Kapuy
+
+Original RZip source code, build scripts and original documentation are
+licensed under Apache-2.0. Third-party material retains its existing terms.
+The RZip icon and artwork are excluded from this grant.
+
+CAB decoding uses ms-cabinet 0.1.5 (MIT) and statically linked ms-compress
+0.2.1. The library and its use are covered by GNU LGPL version 2.1.
+LZX (LGPL-2.1-or-later) derives from work by Eric Biggers (2012–2016).
+Quantum (LGPL-2.1-only) credits Stuart Caie (2003–2023), Matthew Russotto
+and Igor Pavlov (1999–2026). See the complete notices and copyright
+statements in licences/THIRD_PARTY.txt and the full license text in
+licences/ms-compress/src/LICENSE-LGPL-2.1 (under docs/ in the repository).
+
+You may modify the work for your own use and reverse engineer it for
+debugging those modifications. Obtain the matching CAB relink archive alongside
+the application and follow CAB.md (docs/CAB.md in the repository) to
+modify the library and relink a local copy. No signing key is needed.

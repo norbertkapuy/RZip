@@ -1,0 +1,24 @@
+running 7 tests
+test corrupt_stored_volume_and_interrupted_series ... ok
+test empty_password_cancel_and_profiles ... ok
+test external_7zip_reads_our_outputs ... RAR5 encrypted=false volumes=1 max_bytes=185276 7zz test + all 3 file contents identical
+RAR5 encrypted=false volumes=3 max_bytes=65536 7zz test + all 3 file contents identical
+RAR5 encrypted=true volumes=1 max_bytes=185646 7zz test + all 3 file contents identical
+RAR5 encrypted=true volumes=3 max_bytes=65536 7zz test + all 3 file contents identical
+ok
+test large_store_stream ... ok
+test normal_encrypted_split_and_missing ... ok
+test read_external_rar4_and_rar5 ... rar4.rar: 2 files identical to 7-Zip
+rar5.rar: 2 files identical to 7-Zip
+rar4-solid.rar: 9 files identical to 7-Zip
+rar5-solid.rar: 9 files identical to 7-Zip
+rar4-encrypted-junrar.rar: 1 files identical to 7-Zip
+rar5-encrypted-junrar.rar: 1 files identical to 7-Zip
+rar4-password-junrar.rar: 1 files identical to 7-Zip
+rar5-password-junrar.rar: 1 files identical to 7-Zip
+vols.part1.rar: 2 files identical to 7-Zip
+ok
+test reject_links_and_preserve_existing_output ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+

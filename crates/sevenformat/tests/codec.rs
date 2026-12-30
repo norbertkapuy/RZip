@@ -1,0 +1,328 @@
+use anyhow::{Result, ensure};
+use sevenformat::{create, read};
+use std::collections::HashSet;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+use zipbase::{Context, Entry, Format, Level, Options, Sink, Source};
+
+fn fixture(root: &Path) -> Result<Vec<Source>> {
+    let dir = root.join("Adatok");
+    fs::create_dir_all(dir.join("empty"))?;
+    let data: Vec<u8> = (0..256_000u32)
+        .map(|x| (x.wrapping_mul(0xb5297a4d).rotate_right(x % 31) >> 3) as u8)
+        .collect();
+    fs::write(dir.join("a.bin"), data)?;
+    fs::write(dir.join("b.txt"), "Tervrajz 4 – Árvíztűrő tükörfúrógép")?;
+    fs::write(dir.join("üres.txt"), "")?;
+    [
+        "Adatok",
+        "Adatok/a.bin",
+        "Adatok/b.txt",
+        "Adatok/üres.txt",
+        "Adatok/empty",
+    ]
+    .iter()
+    .map(|name| {
+        let path = root.join(name);
+        let meta = path.metadata()?;
+        Ok(Source {
+            path,
+            name: name.to_string(),
+            size: if meta.is_dir() { 0 } else { meta.len() },
+            is_dir: meta.is_dir(),
+        })
+    })
+    .collect()
+}
+
+fn run(
+    path: &Path,
+    pw: Option<&str>,
+    out: Option<&Path>,
+    select: Option<&str>,
+) -> Result<Vec<Entry>> {
+    if let Some(root) = out {
+        fs::create_dir(root)?;
+    }
+    let ctx = Context::default();
+    let selected = select.map(|name| HashSet::from([name.to_owned()]));
+    let mut sink = Sink::new(&ctx, out, selected.as_ref());
+    read(path, pw, &mut sink)?;
+    sink.finish()
+}
+
+fn check_output(root: &Path, files: &[Source]) -> Result<()> {
+    for s in files {
+        if s.is_dir {
+            assert!(root.join(&s.name).is_dir())
+        } else {
+            ensure!(
+                fs::read(root.join(&s.name))? == fs::read(&s.path)?,
+                "eltérés: {}",
+                s.name
+            )
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn encrypted_parts_and_selection() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let p = temp.path();
+    let src = fixture(p)?;
+    let mut opts = Options::new(Format::Seven);
+    opts.level = Level::Fast;
+    opts.password = Some("árvíz17".into());
+    opts.volume = Some(16_384);
+    let pw = opts.password.as_deref();
+    let first = p.join("teszt.7z.001");
+    let second = p.join("teszt.7z.002");
+    let ctx = Context::default();
+    create(&p.join("teszt.7z"), &src, &opts, &ctx)?;
+    assert_eq!(ctx.bytes(), src.iter().map(|s| s.size).sum());
+    assert_eq!(first.metadata()?.len(), 16_384);
+    for f in p.read_dir()? {
+        let f = f?;
+        if f.file_type()?.is_file() {
+            assert!(f.metadata()?.len() <= 16_384)
+        }
+    }
+    for wrong in [None, Some("incorrect")] {
+        let err = run(&first, wrong, None, None).unwrap_err();
+        assert!(err.to_string().contains("jelszó"), "{err:#}");
+    }
+    assert_eq!(run(&first, pw, None, None)?.len(), src.len());
+    let partial = p.join("partial");
+    run(&second, pw, Some(&partial), Some("Adatok/b.txt"))?;
+    check_output(&partial, &src[2..3])?;
+    assert_eq!(partial.join("Adatok").read_dir()?.count(), 1);
+    let prefix = p.join("prefix");
+    run(&first, pw, Some(&prefix), Some("Adatok/a.bin"))?;
+    check_output(&prefix, &src[1..2])?;
+    assert_eq!(prefix.join("Adatok").read_dir()?.count(), 1);
+    let all = p.join("all");
+    run(&first, pw, Some(&all), None)?;
+    check_output(&all, &src)?;
+    fs::remove_file(second)?;
+    let err = run(&first, pw, None, None).unwrap_err();
+    assert!(err.to_string().contains(".002"), "{err:#}");
+    Ok(())
+}
+
+#[test]
+fn plain_and_corrupt() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let p = temp.path();
+    let src = fixture(p)?;
+    let path = p.join("simple.7z");
+    let mut opts = Options::new(Format::Seven);
+    opts.level = Level::Strong;
+    create(&path, &src, &opts, &Context::default())?;
+    let all = p.join("all");
+    run(&path, None, Some(&all), None)?;
+    check_output(&all, &src)?;
+    let mut bytes = fs::read(&path)?;
+    bytes[70] ^= 7;
+    fs::write(&path, bytes)?;
+    assert!(run(&path, None, Some(&p.join("damaged")), None).is_err());
+    Ok(())
+}
+
+#[test]
+fn cancellation_and_credentials() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let p = temp.path();
+    let src = fixture(p)?;
+    let dest = p.join("test.7z");
+    let mut opts = Options::new(Format::Seven);
+    let ctx = Context::default();
+    ctx.cancel();
+    assert!(create(&dest, &src, &opts, &ctx).is_err());
+    opts.password = Some(String::new());
+    assert!(create(&dest, &src, &opts, &Context::default()).is_err());
+    opts.password = Some(String::from("nonempty"));
+    create(&dest, &src[3..], &opts, &Context::default())?;
+    assert!(run(&dest, None, None, None).is_err());
+    let out = p.join("empty");
+    run(&dest, opts.password.as_deref(), Some(&out), None)?;
+    check_output(&out, &src[3..])?;
+    Ok(())
+}
+
+#[test]
+fn unsafe_entry_is_refused() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let path = root.join("unsafe.7z");
+    let mut w = sevenz_rust2::ArchiveWriter::create(&path)?;
+    w.push_archive_entry(
+        sevenz_rust2::ArchiveEntry::new_file("../blocked"),
+        Some(&b"data"[..]),
+    )?;
+    w.finish()?;
+    assert!(run(&path, None, Some(&root.join("extracted")), None).is_err());
+    assert!(!root.join("blocked").exists());
+    Ok(())
+}
+
+#[test]
+#[ignore = "A külső 7zz ellenőrző eszközt igényli."]
+fn interop_7zz() -> Result<()> {
+    fn reference(root: &Path, args: &[&str]) -> Result<()> {
+        let output = Command::new("7zz").current_dir(root).args(args).output()?;
+        ensure!(
+            output.status.success(),
+            "7zz: {} {}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        Ok(())
+    }
+    for password in [None, Some("minta123")] {
+        for split in [true, false] {
+            let tmp = tempfile::tempdir()?;
+            let p = tmp.path();
+            let src = fixture(p)?;
+            let mut opts = Options::new(Format::Seven);
+            opts.password = password.map(String::from);
+            opts.volume = split.then_some(65536);
+            create(&p.join("local.7z"), &src, &opts, &Context::default())?;
+            let mut extract = vec![
+                "x",
+                "-y",
+                "-oexternal",
+                if split { "local.7z.001" } else { "local.7z" },
+            ];
+            let mut archive = vec!["a", "-t7z", "-mx=3", "foreign.7z", "Adatok"];
+            if password.is_some() {
+                extract.push("-pminta123");
+                archive.extend_from_slice(&["-pminta123", "-mhe=on"]);
+            }
+            if split {
+                archive.push("-v64k")
+            }
+            reference(p, &extract)?;
+            check_output(&p.join("external"), &src)?;
+            reference(p, &archive)?;
+            let input = p.join(if split {
+                "foreign.7z.001"
+            } else {
+                "foreign.7z"
+            });
+            run(&input, password, Some(&p.join("ours")), None)?;
+            check_output(&p.join("ours"), &src)?;
+            eprintln!(
+                "Kétirányú 7zz-próba: védelem={}, többkötetes={}",
+                password.is_some(),
+                split
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn encrypted_body_with_clear_header() -> Result<()> {
+    use sevenz_rust2::{
+        ArchiveEntry, ArchiveWriter,
+        encoder_options::{AesEncoderOptions, Lzma2Options},
+    };
+    let temp = tempfile::tempdir()?;
+    let path = temp.path().join("public-names.7z");
+    let mut w = ArchiveWriter::create(&path)?;
+    w.set_content_methods(vec![
+        AesEncoderOptions::new("content".into()).into(),
+        Lzma2Options::from_level(1).into(),
+    ]);
+    w.set_encrypt_header(false);
+    w.push_archive_entry(ArchiveEntry::new_file("plain.txt"), Some(&b"test"[..]))?;
+    w.finish()?;
+    assert_eq!(run(&path, None, None, None)?[0].name, "plain.txt");
+    let err = run(&path, None, Some(&temp.path().join("missing")), None).unwrap_err();
+    assert!(err.to_string().contains("jelszó"), "{err:#}");
+    let err = run(
+        &path,
+        Some("incorrect"),
+        Some(&temp.path().join("wrong")),
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("jelszó"), "{err:#}");
+    let good = temp.path().join("good");
+    run(&path, Some("content"), Some(&good), None)?;
+    assert_eq!(fs::read(good.join("plain.txt"))?, b"test");
+    Ok(())
+}
+
+#[test]
+fn large_lzma2_stream() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut files = fixture(root)?;
+    let bytes = fs::read(&files[1].path)?.repeat(40);
+    fs::write(&files[1].path, &bytes)?;
+    files[1].size = bytes.len() as u64;
+    let out = root.join("large.7z");
+    let ctx = Context::default();
+    let opts = Options::new(Format::Seven);
+    create(&out, &files, &opts, &ctx)?;
+    let extracted = root.join("result");
+    run(&out, None, Some(&extracted), None)?;
+    check_output(&extracted, &files)
+}
+
+#[test]
+fn no_link_or_existing_destination() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let src = fixture(root)?;
+    let link = root.join("link");
+    std::os::unix::fs::symlink(&src[1].path, &link)?;
+    let mut unsafe_source = src[1].clone();
+    unsafe_source.path = link;
+    let ctx = Context::default();
+    let opts = Options::new(Format::Seven);
+    assert!(create(&root.join("link.7z"), &[unsafe_source], &opts, &ctx).is_err());
+    let existing = root.join("existing.7z");
+    fs::write(&existing, b"keep")?;
+    assert!(create(&existing, &src, &opts, &ctx).is_err());
+    assert_eq!(fs::read(&existing)?, b"keep");
+    Ok(())
+}
+
+#[test]
+fn stored_payload_keeps_password_protection() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut files = fixture(root)?;
+    // Reproducible, incompressible test data, never used for keys or passwords.
+    let mut n = 0x2545_f491_4f6c_dd1du64;
+    let bytes = (0..49152)
+        .flat_map(|_| {
+            n ^= n << 13;
+            n ^= n >> 7;
+            n ^= n << 17;
+            n.to_le_bytes()
+        })
+        .collect::<Vec<_>>();
+    fs::write(&files[1].path, &bytes)?;
+    files[1].size = bytes.len() as u64;
+    let archive = root.join("preserved.7z");
+    let mut opts = Options::new(Format::Seven);
+    opts.password = Some("test-key-only".into());
+    create(&archive, &files, &opts, &Context::default())?;
+    let meta =
+        sevenz_rust2::Archive::read(&mut fs::File::open(&archive)?, &"test-key-only".into())?;
+    assert_eq!(meta.blocks.len(), 2);
+    for (index, entry) in meta.files.iter().enumerate() {
+        if entry.has_stream {
+            assert!(meta.is_file_encrypted(index), "{}", entry.name)
+        }
+    }
+    assert!(run(&archive, None, None, None).is_err());
+    let extracted = root.join("readback");
+    run(&archive, opts.password.as_deref(), Some(&extracted), None)?;
+    check_output(&extracted, &files)
+}

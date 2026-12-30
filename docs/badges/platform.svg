@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="149" height="24" role="img" aria-label="macOS Apple Silicon">
+  <title>macOS Apple Silicon</title>
+  <rect width="149" height="24" rx="5" fill="#285d88"/>
+  <path fill="#303944" d="M5 0H55V24H5Q0 24 0 19V5Q0 0 5 0Z"/>
+  <g fill="white" text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="12">
+    <text x="27.5" y="16">macOS</text>
+    <text x="102.0" y="16">Apple Silicon</text>
+  </g>
+</svg>

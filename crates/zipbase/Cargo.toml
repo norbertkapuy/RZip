@@ -1,0 +1,13 @@
+[package]
+name = "zipbase"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+anyhow.workspace = true
+unicode-normalization = "0.1"
+zeroize = "1"
+fs2 = "0.4"
+
+[dev-dependencies]
+tempfile.workspace = true

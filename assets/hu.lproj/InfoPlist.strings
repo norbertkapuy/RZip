@@ -1,0 +1,6 @@
+"Archive" = "Archívum";
+"Items to Compress" = "Tömöríthető elemek";
+"Compress with RZip…" = "Tömörítés az RZippel…";
+"NSDocumentsFolderUsageDescription" = "Az RZip a kiválasztott fájlok tömörítéséhez és a kibontott tartalom mentéséhez kér hozzáférést a Dokumentumok mappához.";
+"NSDownloadsFolderUsageDescription" = "Az RZip a kijelölt archívumok megnyitásához és mentéséhez kér hozzáférést a Letöltések mappához.";
+"NSDesktopFolderUsageDescription" = "Az RZip az Íróasztalon kiválasztott fájlokat olvassa és a beállított célmappába ír.";

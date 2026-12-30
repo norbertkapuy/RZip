@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+docs/licences/** -text -whitespace
+reports/rar/release-tests.txt -text -whitespace

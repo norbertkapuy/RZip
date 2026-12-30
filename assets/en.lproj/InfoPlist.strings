@@ -1,0 +1,6 @@
+"Archive" = "Archive";
+"Items to Compress" = "Items to Compress";
+"Compress with RZip…" = "Compress with RZip…";
+"NSDocumentsFolderUsageDescription" = "RZip needs access to Documents to compress selected files and save extracted items.";
+"NSDownloadsFolderUsageDescription" = "RZip needs access to Downloads to open and save archives.";
+"NSDesktopFolderUsageDescription" = "RZip needs access to Desktop to read selected files and save results.";

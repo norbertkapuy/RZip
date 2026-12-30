@@ -1,0 +1,12 @@
+[package]
+name = "zipformat"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[dependencies]
+anyhow.workspace = true
+tempfile.workspace = true
+zipbase.workspace = true
+zip = { version = "=9.10.1", default-features = false, features = ["aes-crypto", "deflate-flate2-zlib-rs", "bzip2", "deflate64", "legacy-zip", "lzma", "xz", "zeroize", "time"] }
+rayon = "1"
+libc = "0.2"
