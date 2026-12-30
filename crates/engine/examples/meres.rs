@@ -31,8 +31,11 @@ fn main() -> Result<()> {
     }
     let kind = engine::detect(out).context("Ismeretlen kimeneti formátum.")?;
     ensure!(
-        matches!(kind, Format::Zip | Format::Seven),
-        "ZIP vagy 7z szükséges."
+        matches!(
+            kind,
+            Format::Zip | Format::Seven | Format::Tar | Format::TarGz | Format::Rar
+        ),
+        "ZIP, 7z, TAR, TAR.GZ vagy RAR szükséges."
     );
     let mut opts = Options::new(kind);
     opts.password = password.map(str::to_owned);

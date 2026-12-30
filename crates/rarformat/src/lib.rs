@@ -6,8 +6,10 @@ use rar_rs::{
     ErrorCode, OpenOptions, RarError, ReadOptions, ThreadCount, WriteEntry, WriterOptions,
 };
 use std::fs;
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::Write;
+use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
+use zipbase::probe::{Packing, packing};
 use zipbase::{Context, Format, Level, Options, Sink, Source};
 
 // rar-rs 0.25 buffers a member's packed data, then decrypts into a second
@@ -26,6 +28,13 @@ fn streamable(e: &rar_rs::EntryMetadata, solid: bool) -> bool {
         && e.packed_size() == e.unpacked_size()
 }
 
+// Only retain the last volume descriptor and one fixed-size scratch buffer.
+#[derive(Default)]
+struct StoredInput {
+    volume: Option<(usize, fs::File)>,
+    buf: Vec<u8>,
+}
+
 // For large, already compressed media kept as STORE, copying the entire file
 // into RAM merely to write it back would defeat the point of volume splitting.
 // The library parses every header. Each non-final piece carries its own CRC,
@@ -33,11 +42,13 @@ fn streamable(e: &rar_rs::EntryMetadata, solid: bool) -> bool {
 fn stream_stored(
     e: &rar_rs::EntryMetadata,
     volumes: &[PathBuf],
+    input: &mut StoredInput,
     sink: &mut Sink<'_>,
 ) -> Result<()> {
     let mut total = 0;
     let mut file_crc = crc32fast::Hasher::new();
-    let mut buf = vec![0_u8; 256 * 1024];
+    input.buf.resize(256 * 1024, 0);
+    let buf = &mut input.buf;
     for (index, piece) in e.chunks().iter().enumerate() {
         ensure!(
             piece.is_final == (index + 1 == e.chunks().len()),
@@ -46,14 +57,20 @@ fn stream_stored(
         let part = volumes
             .get(piece.volume_index)
             .context("Hiányzó RAR-kötet.")?;
-        let mut f = fs::File::open(part)?;
-        f.seek(SeekFrom::Start(piece.data_offset))?;
+        if input.volume.as_ref().map(|(i, _)| *i) != Some(piece.volume_index) {
+            input.volume = Some((piece.volume_index, fs::File::open(part)?));
+        }
+        let (_, f) = input.volume.as_ref().context("Hiányzó RAR-kötet.")?;
         let mut part_crc = crc32fast::Hasher::new();
         let mut remaining = piece.packed_size;
         while remaining != 0 {
             sink.check()?;
             let len = remaining.min(buf.len() as u64) as usize;
-            f.read_exact(&mut buf[..len])
+            let offset = piece
+                .data_offset
+                .checked_add(piece.packed_size - remaining)
+                .context("Hiányos RAR-kötet.")?;
+            f.read_exact_at(&mut buf[..len], offset)
                 .context("Hiányos RAR-kötet.")?;
             if !piece.is_final && piece.crc32_val.is_some() {
                 part_crc.update(&buf[..len]);
@@ -109,7 +126,13 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     let entry_options = EntryWriteOptions::new().compression_level(level);
     let mut batch = Vec::with_capacity(sources.len());
     let mut total = 0u64;
-    for src in sources {
+    let plan = packing(sources, opts.level, ctx, opts.format)?;
+    // Only skip multimedia and x86 trial encodings when every non-stored
+    // payload looks like plain text. Unknown and Strong inputs keep Auto.
+    let text_only = sources.iter().zip(&plan).all(|(src, kind)| {
+        src.is_dir || src.size == 0 || matches!(kind, Packing::Text | Packing::Store)
+    });
+    for (src, kind) in sources.iter().zip(plan) {
         ctx.check()?;
         let meta = fs::symlink_metadata(&src.path)
             .with_context(|| format!("Nem olvasható a forrás: {}", src.name))?;
@@ -124,7 +147,14 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
                 src.name
             );
             total = total.checked_add(src.size).context("Túl nagy bemenet.")?;
-            WriteEntry::path_as_with(&src.path, &src.name, entry_options)
+            // STORE only changes compression. Encryption and volume settings
+            // still apply to the entire batch, including these members.
+            let options = if kind == Packing::Store {
+                entry_options.compression_level(CompressionLevel::STORE)
+            } else {
+                entry_options
+            };
+            WriteEntry::path_as_with(&src.path, &src.name, options)
         };
         batch.push(item);
     }
@@ -142,6 +172,13 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
                 last = done;
             }
         });
+    if text_only {
+        settings = settings.filters(rar_rs::FilterOptions {
+            delta: rar_rs::FilterMode::Disabled,
+            x86: rar_rs::FilterMode::Disabled,
+            delta_channels: None,
+        });
+    }
     if let Some(password) = &opts.password {
         ensure!(!password.is_empty(), "A RAR-jelszó nem lehet üres.");
         settings = settings.password(password.as_str()).encrypt_headers(true);
@@ -228,6 +265,7 @@ pub fn read(input: &Path, password: Option<&str>, sink: &mut Sink<'_>) -> Result
         .max_unpacked_bytes((!modern && reader.is_solid()).then_some(4 << 30));
     // Entry IDs are stable across reads and distinguish duplicate names.
     let ids: Vec<_> = reader.entries().map(|e| e.id()).collect();
+    let mut stored = StoredInput::default();
     for id in ids {
         sink.check()?;
         let e = reader.entry(id).map_err(local_error)?;
@@ -261,7 +299,7 @@ pub fn read(input: &Path, password: Option<&str>, sink: &mut Sink<'_>) -> Result
                 "Jelszó szükséges a RAR-archívumhoz."
             );
             if direct {
-                stream_stored(&e, &volumes, sink)?;
+                stream_stored(&e, &volumes, &mut stored, sink)?;
                 continue;
             }
             let bytes = reader

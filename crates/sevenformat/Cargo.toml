@@ -9,7 +9,9 @@ anyhow.workspace = true
 zipbase.workspace = true
 sevenz-rust2 = { version = "=0.30.0", default-features = false, features = ["compress", "aes256", "bzip2", "ppmd", "deflate", "lz4"] }
 libc = "0.2"
-flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+sevenz-turbo = { version = "=0.31.10", default-features = false, features = ["compress"] }
+lzma-turbo = { version = "=0.12.6", default-features = false, features = ["std", "enc"] }
+crc32fast = "1"
 
 [dev-dependencies]
 tempfile.workspace = true

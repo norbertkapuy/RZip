@@ -32,7 +32,7 @@ fn open_source(source: &Source) -> Result<io::Take<File>> {
 }
 
 struct Progress<'a> {
-    file: io::Take<File>,
+    file: BufReader<io::Take<File>>,
     ctx: &'a Context,
     count: u64,
 }
@@ -73,7 +73,12 @@ fn write_tar(out: &mut dyn Write, sources: &[Source], ctx: &Context) -> Result<(
             header.set_mode(0o644);
             header.set_size(source.size);
             let mut reader = Progress {
-                file: open_source(source)?,
+                // tar-rs copies through dyn Read in short reads. Batch file I/O
+                // without buffering an entire member or hiding size changes.
+                file: BufReader::with_capacity(
+                    (source.size as usize).clamp(1, BUFFER),
+                    open_source(source)?,
+                ),
                 ctx,
                 count: 0,
             };
@@ -123,7 +128,7 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     };
     let mut target = BufWriter::with_capacity(BUFFER, File::create_new(out)?);
     match opts.format {
-        Format::Tar => encode(&mut target)?,
+        Format::Tar => encode(target.get_mut())?,
         Format::Gz | Format::TarGz => {
             let mut gz = GzBuilder::new();
             if opts.format == Format::Gz {

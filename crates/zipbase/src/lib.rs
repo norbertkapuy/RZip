@@ -1,3 +1,4 @@
+pub mod probe;
 use anyhow::{Context as _, Result, ensure};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
@@ -271,7 +272,7 @@ impl<'a> Sink<'a> {
             file: None,
             written: 0,
             remaining: None,
-            buffer: vec![0; 256 * 1024],
+            buffer: Vec::new(),
         }
     }
     pub fn context(&self) -> &Context {
@@ -365,6 +366,7 @@ impl<'a> Sink<'a> {
     }
     pub fn copy<R: Read + ?Sized>(&mut self, r: &mut R) -> Result<u64> {
         let mut buf = std::mem::take(&mut self.buffer);
+        buf.resize(256 * 1024, 0);
         let result = (|| {
             let mut n = 0;
             loop {

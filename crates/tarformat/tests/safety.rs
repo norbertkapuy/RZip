@@ -193,3 +193,33 @@ fn invalid_checksums_and_oversized_extension_are_rejected() -> Result<()> {
     assert!(format!("{err:#}").contains("Túl nagy TAR-fejléc."));
     Ok(())
 }
+
+#[test]
+fn buffered_tar_preserves_exact_lengths_and_progress() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut files = Vec::new();
+    for size in [0, 1, 511, 512, 513, 262143, 262144, 262145, 1048577] {
+        let data: Vec<_> = (0..size).map(|i| (i % 251) as u8).collect();
+        files.push(single(&dir.path().join(format!("f-{size}")), &data)?);
+    }
+    let archive = dir.path().join("sizes.tar");
+    let ctx = Context::default();
+    tarformat::create(&archive, &files, &Options::new(Format::Tar), &ctx)?;
+    assert_eq!(ctx.bytes(), files.iter().map(|s| s.size).sum::<u64>());
+    let out = dir.path().join("out");
+    extract(&archive, &out)?;
+    for item in &files {
+        assert_eq!(fs::read(&item.path)?, fs::read(out.join(&item.name))?);
+    }
+    fs::write(&files[0].path, b"grew")?;
+    assert!(
+        tarformat::create(
+            &dir.path().join("changed.tar"),
+            &files,
+            &Options::new(Format::Tar),
+            &ctx
+        )
+        .is_err()
+    );
+    Ok(())
+}

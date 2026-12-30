@@ -35,8 +35,8 @@ NATIVE = {
     "unrar", "unrar_sys", "unrar-sys", "lz4-sys", "cloudflare-zlib-sys",
 }
 CODECS = {
-    "rar-rs", "hivepack", "ms-cabinet", "ms-compress", "sevenz-rust2",
-    "bzip2", "libbz2-rs-sys", "zip", "zlib-rs", "flate2", "miniz_oxide",
+    "rar-rs", "hivepack", "ms-cabinet", "ms-compress", "sevenz-rust2", "sevenz-turbo", "lzma-turbo", "crc-turbo",
+    "bzip2", "libbz2-rs-sys", "zip", "sirocco", "zlib-rs", "flate2", "miniz_oxide",
     "deflate64", "tar", "zstandard", "lzma-rust2", "ppmd-rust", "lz4_flex",
 }
 NOTICE = re.compile(r"(?:licen[cs]e|copying|notice|copyright|third_party_licenses)(?:$|[._-])", re.I)
@@ -112,6 +112,12 @@ def notices(package):
     paths = {f for f in root.iterdir() if f.is_file() and NOTICE.match(f.name)}
     if package["license_file"]:
         paths.add(root / package["license_file"])
+    if name == "crc-turbo":
+        # The Zlib notice lives in the source file, separate from the root licences.
+        data = (root / "src/combine.rs").read_bytes()
+        start = data.index(b"/* crccomb.c")
+        end = data.index(b"*/", data.index(b"/*", start + 2)) + 2
+        yield "src/combine.rs (crccomb.c notice)", data[start:end]
     if name == "rar-rs":
         paths.update((root / "LICENSES").glob("*.txt"))
     if name == "hivepack":
@@ -217,7 +223,7 @@ Az [eredeti szövegek és forrásmegjelölések](licences/THIRD_PARTY.txt) azono
 
 ## Rustban megvalósított archívumkezelés
 
-A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
+A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. A 7z gyorsításához használt `lzma-turbo` Rust-kódja az `asm` funkcióval architektúrafüggő assembly rutinokat is tartalmaz. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
 
 | Csomag | Engedélyezett funkciók |
 | --- | --- |

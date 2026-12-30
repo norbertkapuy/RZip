@@ -1,6 +1,6 @@
-# A 3Zip beépített RAR-kezelésének ellenőrzése
+# A RZip 0.1.5 beépített RAR-kezelésének ellenőrzése
 
-A helyi `rarformat` modul 7 ellenőrzése sikerült, a 3 külön aktiválható próba is lefutott. A teszt a Rust-modult vizsgálta a közös `zipbase` fájlkezeléssel. A grafikus felület, a teljes alkalmazáscsomag és a Windows alatti WinRAR ellenőrzése külön feladat.
+A helyi `rarformat` modul 8 ellenőrzése sikerült, a 3 külön aktiválható próba is lefutott. A teszt a Rust-modult vizsgálta a közös `zipbase` fájlkezeléssel. A grafikus felület, a teljes alkalmazáscsomag és a Windows alatti WinRAR ellenőrzése külön feladat.
 
 | Vizsgálat | Eredmény |
 | --- | --- |
@@ -9,7 +9,7 @@ A helyi `rarformat` modul 7 ellenőrzése sikerült, a 3 külön aktiválható p
 | Független bemenet | A Junrar gyűjtemény 9 archívumát összesen 11 fájl alkotja. A 28 kibontott bejegyzés egyezett a hivatalos 7-Zip kimenetével. A próbák között RAR4, RAR5, közös blokkban tömörített, jelszavas, rejtett fájlneves és többkötetes fájlok is szerepelnek. |
 | Hibakezelés | Sikeres ellenőrzés hiányzó középső vagy utolsó kötettel, sérült adatrésszel, elutasított hivatkozással, megszakítással, hibás jelszóval és ütköző kimeneti névvel. |
 | Egyetlen fájl kiválasztása | A teljes sorozat utolsó részéről indítva is csak a kijelölt fájl került a célmappába. |
-| Nagy, tömörítetlen RAR5-bejegyzés | Az ismert tartalmú 128 MiB-os próba mérete és CRC-je egyezett. A különálló tesztfolyamat legnagyobb rezidens memóriaigénye egy mérésben 5 128 192 bájt volt. |
+| Nagy, tömörítetlen RAR5-bejegyzés | Az ismert tartalmú 128 MiB-os próba mérete és CRC-je egyezett. A különálló tesztfolyamat legnagyobb rezidens memóriaigénye egy mérésben 4 931 584 bájt volt. |
 
 ## Hatókör és korlátok
 

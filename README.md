@@ -4,14 +4,14 @@
     <img src="assets/Images.xcassets/WelcomeIcon.imageset/Light.png" width="112" height="112" alt="RZip app icon">
   </picture>
   <h1>RZip</h1>
-  <p><strong>Fast ZIP compression for macOS, built in Rust</strong><br><a href="#zip-performance-on-apple-silicon">128 MiB in 292 ms</a> on an M3 Max in our 64-file ZIP test.</p>
+  <p><strong>Fast file compression for macOS, built in Rust</strong><br><a href="#performance-on-apple-silicon">128 MiB in 239 ms</a> on an M3 Max in our 64-file ZIP test.</p>
   <p>
-    <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.4"><img src="docs/badges/version.svg" alt="Release v0.1.4"></a>
+    <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.5"><img src="docs/badges/version.svg" alt="Release v0.1.5"></a>
     <img src="docs/badges/platform.svg" alt="macOS on Apple Silicon">
     <a href="LICENSE"><img src="docs/badges/license.svg" alt="Code licensed under Apache 2.0"></a>
   </p>
-  <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
-  <p><a href="#zip-performance-on-apple-silicon">Benchmarks</a> · <a href="#installation">Installation</a> · <a href="docs/usage.md">User guide</a> · <a href="#formats">Formats</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#build-and-run">Build from source</a></p>
+  <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/RZip-0.1.5-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
+  <p><a href="#performance-on-apple-silicon">Benchmarks</a> · <a href="#installation">Installation</a> · <a href="docs/usage.md">User guide</a> · <a href="#formats">Formats</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#build-and-run">Build from source</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/welcome-dark.png">
     <img src="docs/screenshots/welcome-light.png" width="560" alt="RZip window with a drop area and buttons to create or open an archive">
@@ -20,20 +20,54 @@
 
 Create ZIP, 7z and RAR archives directly from Finder. Drop a folder onto the Dock icon or open an archive to extract just the files you need. All archive operations run locally on your Mac.
 
-## ZIP performance on Apple Silicon
+## Performance on Apple Silicon
 
-**RZip took 292 ms to compress 128 MiB across 64 files** on an M3 Max. That’s 44% less time than 7-Zip and 89.5% less than Apple’s `ditto`. The resulting ZIP was 2.6% larger than 7-Zip’s.
+**RZip compressed 128 MiB in 239 ms and extracted the shared ZIP in 50 ms.** On this folder, compression took 46% less time than 7-Zip and 91% less than Apple’s ditto. The ZIP was 2.6% larger than 7-Zip’s. Extraction took 36% less time than ditto.
 
-| Tool | Create ZIP | ZIP size | Extract shared ZIP |
-| --- | ---: | ---: | ---: |
-| **RZip 0.1.4** | 292 ms | 81.38 MiB | 186 ms |
-| 7-Zip 26.06 | 522 ms | 79.35 MiB | 238 ms |
-| Apple ditto | 2,779 ms | 80.52 MiB | 133 ms |
-| Apple Archive Utility | 3,528 ms | 80.52 MiB | 824 ms |
+We measured the **RZip 0.1.5 Rust engine** in Balanced mode on an M3 Max running macOS 27.3. Times are medians in **milliseconds** after one warm-up. Lower is better. Each extractor received the same archive for a given test. We checked paths, file sizes and SHA-256 hashes after every run.
 
-These are medians of eight runs on macOS 27.3 using synthetic sensor records and random bytes. Archive Utility took 12.1× as long to create the ZIP, including app launch and shutdown. We timed RZip’s Rust engine, 7-Zip and ditto from the command line. All four extracted the same ZIP, with ditto finishing first on this input.
+### ZIP · creation time, size and extraction time
 
-RZip’s [ZIP writer](crates/zipformat/src/lib.rs) uses Rayon and zlib-rs to compress eligible files concurrently, then writes them in order. A single large file takes a different path. See the [full benchmark](reports/mac-zip.md) for all four workloads, file integrity checks, raw timings and reproduction steps.
+| Input | Tool | Create (ms) | ZIP (MiB) | Extract (ms) |
+| --- | --- | ---: | ---: | ---: |
+| 64 mixed files · 128 MiB | **RZip 0.1.5** | 239.4 | 81.38 | 49.9 |
+| 64 mixed files · 128 MiB | 7-Zip 26.06 | 445.7 | 79.35 | 202.9 |
+| 64 mixed files · 128 MiB | Apple ditto | 2,536.8 | 80.52 | 78.0 |
+| 64 mixed files · 128 MiB | Apple Archive Utility | 3,258.2 | 80.52 | 754.2 |
+| 512 text files · 8 MiB | **RZip 0.1.5** | 22.5 | 2.37 | 74.2 |
+| 512 text files · 8 MiB | 7-Zip 26.06 | 56.6 | 2.25 | 95.9 |
+| 512 text files · 8 MiB | Apple ditto | 299.8 | 2.46 | 153.3 |
+| 512 text files · 8 MiB | Apple Archive Utility | 800.7 | 2.49 | 690.5 |
+
+The mixed folder pairs sensor records with random data in each file. The small files are 16 KiB each. We timed four runs per tool. Archive Utility includes a fresh app launch and shutdown. The other three run from the command line.
+
+### 7z · compression against Keka and extraction against BetterZip’s 7za
+
+RZip produced a slightly smaller archive on all four inputs. It extracted Keka’s archives faster than BetterZip’s bundled 7za in **46 of 48 runs**. The size difference was just 215 bytes on the distinct CSVs.
+
+| Input | RZip create (ms) | Keka create (ms) | RZip bytes | Keka bytes | RZip extract (ms) | 7za extract (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed files · 16 MiB | **140.4** | 1,390.3 | **8,531,647** | 8,538,517 | **26.48** | 28.23 |
+| Repeated text · 16 MiB | **155.9** | 2,352.4 | **144,178** | 145,792 | **21.05** | 24.74 |
+| Random bytes · 16 MiB | **9.5** | 640.1 | **16,777,665** | 16,778,609 | **10.49** | 13.75 |
+| Distinct CSVs · 4 MiB | **555.6** | 663.2 | **605,849** | 606,064 | **32.90** | 34.47 |
+
+Keka 1.6.8 ran its 7zz command at level 5. We called 7za 26.05 from BetterZip 6.2.1 directly. Each input had three creation runs and twelve extraction runs per tool. RZip groups eligible text files into a shared compression block. This saved space on the distinct CSVs but took more time than our earlier development build.
+
+### RAR5 and TAR · time saved when packing 16 MiB
+
+| Format | Data | RZip create (ms) | Earlier build (ms) | Time saved | RZip extract (ms) | Keka extract (ms) | BetterZip GNU tar (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RAR5 | Mixed files | **387.29** | 553.26 | 30.0% | **35.84** | 60.25 | — |
+| RAR5 | Repeated text | **723.12** | 1,048.70 | 31.0% | **63.22** | 76.13 | — |
+| RAR5 | Random bytes | **22.25** | 170.30 | 86.9% | **9.34** | 44.49 | — |
+| TAR | Mixed files | **7.65** | 8.38 | 8.8% | **8.38** | 40.70 | 15.53 |
+| TAR | Repeated text | **7.70** | 8.30 | 7.2% | **8.62** | 40.21 | 19.74 |
+| TAR | Random bytes | **8.74** | 9.51 | 8.0% | **8.68** | 40.61 | 19.63 |
+
+The earlier build is an internal baseline from before the RAR and TAR changes. RZip can skip compression for data that appears incompressible. Plain TAR groups files without compressing them. Each row uses four runs. Keka’s CLI includes launcher overhead. We ran BetterZip’s GNU tar helper directly. A dash means no comparable measurement.
+
+These warm-cache tests use synthetic, unencrypted files on one Mac. In a separate [7-Zip comparison](reports/perf.md), RZip took 35% longer to extract the text-only 7z sample. Startup costs vary, especially for short jobs. Results depend on the input, compression settings and hardware. [Method, raw timings and reproduction steps](reports/v0.1.5/README.md)
 
 ## Compress files and folders
 
@@ -71,10 +105,10 @@ If the [Finder shortcuts](docs/usage.md#finder-shortcuts) are missing, enable th
 
 ## Installation
 
-**RZip 0.1.4 is the first official release.** It requires an Apple Silicon Mac running macOS 12 or later.
+**RZip 0.1.5** requires an Apple Silicon Mac running macOS 12 or later.
 
-1. Download the [RZip 0.1.4 disk image](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg).
-2. In Terminal, run `shasum -a 256 RZip-0.1.4-arm64.dmg` in the download folder. Compare the result with the DMG entry in [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/SHA256SUMS). Continue only if they match.
+1. Download the [RZip 0.1.5 disk image](https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/RZip-0.1.5-arm64.dmg).
+2. In Terminal, run `shasum -a 256 RZip-0.1.5-arm64.dmg` in the download folder. Compare the result with the DMG entry in [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/SHA256SUMS). Continue only if they match.
 3. Open the disk image, drag **RZip** to **Applications**, then eject the disk image.
 4. Open **RZip** from **Applications**. You can now drop files onto the window or [set up Finder shortcuts](docs/usage.md#finder-shortcuts).
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""macOS benchmark for 3Zip. Example from the project root:
+"""macOS benchmark for RZip. Example from the project root:
 
     source scripts/env.sh
     python3 scripts/benchmark.py --extended
@@ -33,7 +33,7 @@ PARAMS = {
     "zip": ["-tzip", "-mm=Deflate", "-mx=6"],
     "7z": ["-t7z", "-mx5", "-m0=LZMA2:d=8m:fb=32:mf=bt4:c=8m", "-ms=256m", "-mf=off"],
 }
-TOOLS = ("3Zip", "7-Zip")
+TOOLS = ("RZip", "7-Zip")
 # Additional controls for the inputs where a single 7zz command can approximate
 # the current adaptive profile. The mixed sample contains both COPY and LZMA2.
 MATCHED = {
@@ -170,7 +170,7 @@ def measure_pair(
             outdir = work / "archives"
             outdir.mkdir()
             archive = outdir / f"mentes.{fmt}"
-            if writer == "3Zip":
+            if writer == "RZip":
                 cmd = [BIN, "create", data, archive, secret, str(volume)]
             else:
                 params = MATCHED[data.parent.name] if variant == "matched" else PARAMS[fmt]
@@ -201,7 +201,7 @@ def measure_pair(
             results.append(dict(item, stage="create", tool=writer, **created))
             for reader in order:
                 dest = work / f"kibontas-{reader}"
-                if reader == "3Zip":
+                if reader == "RZip":
                     cmd = [BIN, "extract", archive, dest, secret, "0"]
                 else:
                     cmd = [CONTROL, "x", *ctrl, f"-o{dest}", archive]
@@ -282,7 +282,7 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
     n, threads = meta["repeats"], meta["threads"]
     s = summarize(raw, n)
     lines = [
-        "# 3Zip és 7-Zip a helyi Macen",
+        "# RZip és 7-Zip a helyi Macen",
         "",
         (
             f"{meta['chip']}, {meta['cpu_count']} processzormag, {meta['memory'] / 2**30:.0f} GiB memória, "
@@ -290,7 +290,7 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
         ),
         "",
         (
-            f"A 3Zip optimalizált Rust-motorja és a {meta['control']} parancssori program szerepel az összevetésben. "
+            f"Az RZip optimalizált Rust-motorja és a {meta['control']} parancssori program szerepel az összevetésben. "
             f"Az alapmérésben {threads} feldolgozószál a beállított keret mindkét programnál. A tényleges párhuzamosság adatonként és eljárásonként változhat."
         ),
         "",
@@ -312,15 +312,15 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
     if extra:
         lines += [
             "",
-            "## Hasonló 7z-beállítások külön próbája",
+            "## További 7z-beállítások külön próbája",
             "",
-            "A 7-Zipnél is a 3Zip által kiválasztott szótármérethez, keresési módhoz és blokkmérethez közelítő beállításokat használtunk. Mindkét író a véletlenszerű fájlt tömörítés nélkül tárolja. A vegyes mappára a 3Zip fájlonként dönt a tárolásról, ezért egységes 7-Zip-kapcsolóval ez az eset nem feleltethető meg.",
+            "A 7-Zip korábbi összehasonlító beállításait megtartottuk. A szöveges mintákon a két kódoló eltérő keresési módot használhat. Mindkét író a véletlenszerű fájlt tömörítés nélkül tárolja. A vegyes mappára az RZip fájlonként dönt a tárolásról, ezért egységes 7-Zip-kapcsolóval ez az eset nem feleltethető meg.",
             "",
-            "| Minta | 3Zip (s) | 7-Zip (s) | 3Zip (bájt) | 7-Zip (bájt) |",
+            "| Minta | RZip (s) | 7-Zip (s) | RZip (bájt) | 7-Zip (bájt) |",
             "|---|---:|---:|---:|---:|",
         ]
         for case in MATCHED:
-            a = s["7z", case, "create", "3Zip", "3Zip", "main", threads]
+            a = s["7z", case, "create", "RZip", "RZip", "main", threads]
             b = s["7z", case, "create", "7-Zip", "7-Zip", "matched", threads]
             lines.append(
                 f"| {CASES[case]} | {a['seconds']:.4f} | {b['seconds']:.4f} | {a['output']:.0f} | {b['output']:.0f} |"
@@ -336,6 +336,11 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
         before = json.loads(baseline.read_text(encoding="utf-8"))
         if before["fixtures"] != fixtures or before["metadata"]["threads"] != threads:
             raise ValueError("Az előzetes méréssel eltérő minta vagy szálkorlát nem vethető össze.")
+        # The historical reference predates the rename to RZip.
+        for row in before["rows"]:
+            for field in ("writer", "tool"):
+                if row[field] == "3Zip":
+                    row[field] = "RZip"
         prev = summarize(before["rows"], before["metadata"]["repeats"])
         lines += [
             "",
@@ -350,7 +355,7 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
             "|---|---:|---:|---:|---:|",
         ]
         for case in fixtures:
-            key = ("7z", case, "create", "3Zip", "3Zip", "main", threads)
+            key = ("7z", case, "create", "RZip", "RZip", "main", threads)
             a, b = prev[key], s[key]
             lines.append(
                 f"| {CASES[case]} | {a['seconds']:.4f} | {b['seconds']:.4f} | {a['output']:.0f} | {b['output']:.0f} |"
@@ -375,9 +380,9 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
         ),
         "",
         (
-            "A 3Zip Kiegyensúlyozott profilját a következő 7-Zip-beállításokkal vetettük össze. "
-            "A 3Zip 7z-írója a bemenethez igazítja a kódolást. Ha a fájl három vizsgált részlete sem tömöríthető, "
-            "a 3Zip tömörítés nélkül tárolja a fájlt. A véletlenszerű minta eredményében ez az eljárás is szerepet játszik. "
+            "Az RZip Kiegyensúlyozott profilját a következő 7-Zip-beállításokkal vetettük össze. "
+            "Az RZip 7z-írója a bemenethez igazítja a kódolást. Ha a fájl három vizsgált részlete sem tömöríthető, "
+            "az RZip tömörítés nélkül tárolhatja a fájlt. A véletlenszerű minta eredményében ez az eljárás is szerepet játszik. "
             "A kontroll fix LZMA2-beállítást kapott. Az idő és a kimeneti méret így együtt értékelhető."
         ),
         "",
@@ -401,7 +406,7 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
         "",
         (
             "A táblázatban mindkét program ugyanazt a 7-Zippel készített archívumot olvasta. "
-            "A 3Zippel készült archívumok mindkét olvasóval ellenőrzött eredményei is szerepelnek a nyers adatokban."
+            "Az RZippel készült archívumok mindkét olvasóval ellenőrzött eredményei is szerepelnek a nyers adatokban."
         ),
         "",
         "| Formátum | Minta | Olvasó | Idő (s) | CPU (s) | MiB/s | RSS (MiB) |",
@@ -422,7 +427,7 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
     if extra:
         lines += [
             "",
-            "## Kiegészítő 3Zip-próbák",
+            "## Kiegészítő RZip-próbák",
             "",
             (
                 "A szálvizsgálat a sok kis fájlt ZIP, a vegyes mintát 7z formátumba tömöríti. A jelszó és az 1 MiB-os kötetek hatását a vegyes mintán vizsgáljuk. "
@@ -439,8 +444,8 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
             "both": "Jelszó és darabolás",
         }
         for fmt, case, name, t in extra:
-            a = s[fmt, case, "create", "3Zip", "3Zip", name, t]
-            b = s[fmt, case, "extract", "3Zip", "3Zip", name, t]
+            a = s[fmt, case, "create", "RZip", "RZip", name, t]
+            b = s[fmt, case, "extract", "RZip", "RZip", name, t]
             label = CASES[case] if name in ("main", "threads") else names[name]
             lines.append(
                 f"| {label} | {fmt} | {t} | {a['seconds']:.4f} | {a['rss']:.1f} | {b['seconds']:.4f} | {a['output']:.0f} |"
@@ -462,6 +467,7 @@ def markdown(meta, fixtures, raw, extra, cancelled, baseline=None):
         "",
         "```sh",
         "source scripts/env.sh",
+        "source scripts/release-env.sh",
         f"python3 scripts/benchmark.py --threads {threads} --repeats {n}"
         + (" --extended" if extra else "")
         + (" --baseline" if baseline else ""),
@@ -549,7 +555,7 @@ def main():
                                         fmt,
                                         t,
                                         r,
-                                        ("3Zip",),
+                                        ("RZip",),
                                         variant="threads",
                                     )
                                 )
@@ -572,7 +578,7 @@ def main():
                                     fmt,
                                     args.threads,
                                     r,
-                                    ("3Zip",),
+                                    ("RZip",),
                                     protected=password,
                                     volume=limit,
                                     variant=name,

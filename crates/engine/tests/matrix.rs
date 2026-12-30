@@ -549,3 +549,97 @@ fn zip64_by_size() -> Result<()> {
     assert_eq!(read, SIZE);
     Ok(())
 }
+
+#[test]
+fn zip_deflate_history_and_workspace_reuse() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    // Back-references cross both the first 512 KiB and subsequent 480 KiB boundaries.
+    let pattern = fixture_bytes(813, 16381);
+    let mut paths = Vec::new();
+    let mut total = 0;
+    for (i, len) in [
+        65535,
+        65536,
+        524288,
+        524289,
+        524288 + 8 * 491520,
+        4 << 20,
+        (5 << 20) + 19,
+        80000,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let path = root.join(format!("item-{i}"));
+        let data = pattern
+            .iter()
+            .copied()
+            .cycle()
+            .take(len)
+            .collect::<Vec<_>>();
+        fs::write(&path, data)?;
+        paths.push(path);
+        total += len as u64;
+    }
+    let archive = root.join("history.zip");
+    create(
+        &paths,
+        &archive,
+        &Options::new(Format::Zip),
+        Split::None,
+        &Context::default(),
+    )?;
+    let out = root.join("out");
+    let ctx = Context::default();
+    let entries = extract(&archive, &out, None, None, &ctx)?;
+    assert_eq!(entries.len(), paths.len());
+    assert_eq!(ctx.bytes(), total);
+    for path in paths {
+        assert_eq!(
+            fs::read(&path)?,
+            fs::read(out.join(path.file_name().unwrap()))?
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn zip_deflate_rejects_bad_crc_size_and_truncation_before_publish() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let src = root.join("payload");
+    fs::write(&src, vec![42; 5 << 20])?;
+    let archive = root.join("data.zip");
+    create(
+        &[src],
+        &archive,
+        &Options::new(Format::Zip),
+        Split::None,
+        &Context::default(),
+    )?;
+    let bytes = fs::read(&archive)?;
+    let central = bytes
+        .windows(4)
+        .rposition(|sig| sig == b"PK\x01\x02")
+        .unwrap();
+    // Change both copies so header consistency alone cannot catch the error.
+    for (field, delta) in [(14, 1), (18, -1), (22, 1), (22, -1)] {
+        let mut bad = bytes.clone();
+        let value = u32::from_le_bytes(bytes[field..field + 4].try_into()?)
+            .checked_add_signed(delta)
+            .unwrap();
+        for start in [field, central + field + 2] {
+            bad[start..start + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        fs::write(&archive, bad)?;
+        let out = root.join("out");
+        let err = extract(&archive, &out, None, None, &Context::default()).unwrap_err();
+        if field == 14 {
+            assert!(format!("{err:#}").contains("CRC32"));
+        }
+        assert!(!out.exists());
+        assert_eq!(fs::read_dir(root)?.count(), 2);
+    }
+    Ok(())
+}

@@ -2,14 +2,14 @@
 running 1 test
 test large_store_stream ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.16s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.15s
 
-        0.16 real         0.00 user         0.06 sys
-             5128192  maximum resident set size
+        0.14 real         0.00 user         0.06 sys
+             4931584  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 504  page reclaims
+                 493  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -17,8 +17,8 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; fini
                    0  messages sent
                    0  messages received
                    0  signals received
-                  25  voluntary context switches
-                   9  involuntary context switches
-           575430755  instructions retired
-           247926544  cycles elapsed
-             3178856  peak memory footprint
+                  37  voluntary context switches
+                  14  involuntary context switches
+           573855867  instructions retired
+           252395462  cycles elapsed
+             2933096  peak memory footprint

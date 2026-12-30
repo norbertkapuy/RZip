@@ -1,5 +1,6 @@
 //! ZIP and ZIP64. DEFLATE, AES and legacy ZipCrypto reading are delegated to
 //! zip-rs. The volume layer changes record locations, never the payload.
+mod inflate;
 mod volumes;
 
 use anyhow::{Context as _, Result, bail, ensure};
@@ -51,6 +52,19 @@ fn copy_source(s: &Source, out: &mut impl Write, ctx: &Context) -> Result<()> {
     Ok(())
 }
 
+fn workers(ctx: &Context) -> Result<&'static rayon::ThreadPool> {
+    static WORKERS: std::sync::OnceLock<Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>> =
+        std::sync::OnceLock::new();
+    WORKERS
+        .get_or_init(|| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(ctx.threads())
+                .build()
+        })
+        .as_ref()
+        .map_err(|e| anyhow::anyhow!("A ZIP feldolgozószálai nem indíthatók: {e}"))
+}
+
 fn write_zip(out: &File, mut items: &[Source], opts: &Options, ctx: &Context) -> Result<()> {
     let mut zip = ZipWriter::new(BufWriter::with_capacity(256 * 1024, out));
     while let Some(item) = items.first() {
@@ -75,17 +89,7 @@ fn write_zip(out: &File, mut items: &[Source], opts: &Options, ctx: &Context) ->
         }
         if count > 1 {
             // Share the bounded worker budget between batches and independent parts.
-            static WORKERS: std::sync::OnceLock<
-                Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>,
-            > = std::sync::OnceLock::new();
-            let pool = WORKERS
-                .get_or_init(|| {
-                    rayon::ThreadPoolBuilder::new()
-                        .num_threads(ctx.threads())
-                        .build()
-                })
-                .as_ref()
-                .map_err(|e| anyhow::anyhow!("A ZIP feldolgozószálai nem indíthatók: {e}"))?;
+            let pool = workers(ctx)?;
             let group = pool.install(|| {
                 items[..count]
                     .par_iter()
@@ -144,10 +148,15 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     }
 }
 
-fn unpack(input: impl Read + Seek, password: Option<&str>, sink: &mut Sink<'_>) -> Result<()> {
+fn unpack(
+    input: impl Read + Seek + Send,
+    password: Option<&str>,
+    sink: &mut Sink<'_>,
+) -> Result<()> {
     let mut archive =
         ZipArchive::new(BufReader::new(input)).context("A ZIP-archívum sérült vagy hiányos.")?;
     ensure!(!archive.has_duplicate_names(), "Ismétlődő név a ZIP-ben.");
+    let mut inflater = None;
     for i in 0..archive.len() {
         sink.check()?;
         let meta = archive.by_index_data(i)?;
@@ -168,6 +177,26 @@ fn unpack(input: impl Read + Seek, password: Option<&str>, sink: &mut Sink<'_>) 
             continue;
         }
         let encrypted = meta.encrypted();
+        if !encrypted
+            && meta.compression() == CompressionMethod::Deflated
+            && meta.size() >= 64 * 1024
+        {
+            let crc = meta.crc32();
+            let size = meta.size();
+            let raw = archive
+                .by_index_raw(i)
+                .context("Sérült vagy nem támogatott ZIP-bejegyzés.")?;
+            ensure!(
+                !raw.extra_data_fields()
+                    .any(|field| matches!(field, zip::ExtraField::AeXEncryption(_))),
+                "Érvénytelen ZIP-titkosítás."
+            );
+            inflater
+                .get_or_insert_with(inflate::Inflater::new)
+                .decode(raw, size, crc, sink)
+                .context("Sikertelen ZIP-kibontás.")?;
+            continue;
+        }
         let mut entry = if encrypted {
             let password = password.context("A ZIP kibontásához jelszó szükséges.")?;
             match archive.by_index_decrypt(i, password.as_bytes()) {

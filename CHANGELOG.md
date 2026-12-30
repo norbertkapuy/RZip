@@ -1,5 +1,14 @@
 # RZip changelog
 
+## 0.1.5 · Archive performance · Build 7
+
+- **ZIP** extracts eligible Deflate entries with a faster Rust decoder. On large entries, decoding can overlap with checksum verification and writing.
+- **7z** groups compatible text files in Balanced mode for better compression and speeds up extraction of selected single-block LZMA2 archives.
+- **RAR5** samples files before compression, avoids unnecessary filters on text and reuses a buffer for stored data.
+- **TAR** reduces buffering when writing uncompressed archives.
+
+[Benchmark tables](README.md#performance-on-apple-silicon) · [Test conditions and raw results](reports/v0.1.5/README.md) · [Installation](README.md#installation)
+
 ## 0.1.4 · First official release · Build 6
 
 RZip brings offline file compression and extraction to Apple Silicon Macs running macOS 12 or later.

@@ -1,4 +1,4 @@
-running 7 tests
+running 8 tests
 test corrupt_stored_volume_and_interrupted_series ... ok
 test empty_password_cancel_and_profiles ... ok
 test external_7zip_reads_our_outputs ... RAR5 encrypted=false volumes=1 max_bytes=185276 7zz test + all 3 file contents identical
@@ -19,6 +19,6 @@ rar5-password-junrar.rar: 1 files identical to 7-Zip
 vols.part1.rar: 2 files identical to 7-Zip
 ok
 test reject_links_and_preserve_existing_output ... ok
+test sampled_store_keeps_password_and_crc_checks ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
-
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s

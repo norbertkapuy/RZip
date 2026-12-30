@@ -1,6 +1,6 @@
 # RZip – Külső függőségek és licencek
 
-A `desktop` kiadási fordítás 122 külső csomagverziót használ az `aarch64-apple-darwin` célplatformon. A jegyzék a tényleges Cargo-fordításról készült. A felhasználási és terjesztési jogok megítéléséhez külön vizsgálat szükséges.
+A `desktop` kiadási fordítás 127 külső csomagverziót használ az `aarch64-apple-darwin` célplatformon. A jegyzék a tényleges Cargo-fordításról készült. A felhasználási és terjesztési jogok megítéléséhez külön vizsgálat szükséges.
 
 Az [eredeti szövegek és forrásmegjelölések](licences/THIRD_PARTY.txt) azonos fájltartalom esetén közös példányban szerepelnek. Minden szöveg előtt megtalálható a hozzá tartozó csomag, a fájlnév vagy az eredeti cím és a forrásfájl SHA-256 lenyomata. Az alábbi táblázatokban a csomag neve az adott verzió forrására mutat.
 
@@ -13,11 +13,12 @@ Az [eredeti szövegek és forrásmegjelölések](licences/THIRD_PARTY.txt) azono
 
 ## Rustban megvalósított archívumkezelés
 
-A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
+A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. A 7z gyorsításához használt `lzma-turbo` Rust-kódja az `asm` funkcióval architektúrafüggő assembly rutinokat is tartalmaz. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
 
 | Csomag | Engedélyezett funkciók |
 | --- | --- |
 | bzip2 0.6.1 | default |
+| crc-turbo 2.0.0 | alloc, std |
 | deflate64 0.1.12 | default |
 | flate2 1.2.0 | any_impl, any_zlib, default, miniz_oxide, runtime_detection, rust_backend, zlib-rs |
 | hivepack 0.14.0 | bzip2, cpio, crypto, deflate, iso, xar, xz |
@@ -25,12 +26,15 @@ A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között
 | lz4_flex 0.14.2 | alloc, checked-decode, default, frame, safe-decode, safe-encode, std |
 | lzma-rust2 0.26.1 | encoder, optimization, sha2, std, xz |
 | lzma-rust2 0.27.0 | encoder, optimization, sha2, std, xz |
+| lzma-turbo 0.12.6 | asm, crc, enc, filters, std |
 | miniz_oxide 0.9.1 | default, simd, simd-adler32, with-alloc |
 | ms-cabinet 0.1.5 | lzx, mszip, quantum |
 | ms-compress 0.2.1 | deflate, lzx, quantum |
 | ppmd-rust 1.6.0 | default |
 | rar-rs 0.25.0 | default, parallel |
 | sevenz-rust2 0.30.0 | aes256, bzip2, compress, deflate, lz4, ppmd |
+| sevenz-turbo 0.31.10 | compress |
+| sirocco 0.4.3 | alloc, default, std |
 | tar 0.4.47 | – |
 | zip 9.10.1 | _bzip2_any, _deflate-any, aes-crypto, bitstream-io, bzip2, deflate-flate2, deflate-flate2-zlib-rs, deflate64, legacy-zip, lzma, time, xz, zeroize |
 | zlib-rs 0.6.10 | rust-allocator, std |
@@ -53,11 +57,12 @@ A vizsgálat a csomagnevekre, az engedélyezett funkciókra, a szokásos natív 
 
 A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scripts/env.sh`, majd a `python3 scripts/licences.py` parancs állítja elő a jegyzéket. A `--check` kapcsoló a dokumentumok módosítása nélkül ellenőrzi az egyezést.
 
-## Normál függőségek (112)
+## Normál függőségek (117)
 
 | Csomag és forrás | Verzió | A csomag licencmezője |
 | --- | --- | --- |
 | [adler2](https://docs.rs/crate/adler2/2.0.1/source/) | 2.0.1 | `0BSD OR MIT OR Apache-2.0` |
+| [adler32furious](https://docs.rs/crate/adler32furious/0.1.2/source/) | 0.1.2 | `MIT OR Apache-2.0` |
 | [aead](https://docs.rs/crate/aead/0.6.1/source/) | 0.6.1 | `MIT OR Apache-2.0` |
 | [aes](https://docs.rs/crate/aes/0.9.4/source/) | 0.9.4 | `MIT OR Apache-2.0` |
 | [anyhow](https://docs.rs/crate/anyhow/1.0.105/source/) | 1.0.105 | `MIT OR Apache-2.0` |
@@ -79,6 +84,7 @@ A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scri
 | [constant_time_eq](https://docs.rs/crate/constant_time_eq/0.6.2/source/) | 0.6.2 | `CC0-1.0 OR MIT-0 OR Apache-2.0` |
 | [cpubits](https://docs.rs/crate/cpubits/0.1.1/source/) | 0.1.1 | `MIT OR Apache-2.0` |
 | [cpufeatures](https://docs.rs/crate/cpufeatures/0.3.2/source/) | 0.3.2 | `MIT OR Apache-2.0` |
+| [crc-turbo](https://docs.rs/crate/crc-turbo/2.0.0/source/) | 2.0.0 | `(MIT OR Apache-2.0) AND Zlib` |
 | [crc32fast](https://docs.rs/crate/crc32fast/1.5.6/source/) | 1.5.6 | `MIT OR Apache-2.0` |
 | [crossbeam-deque](https://docs.rs/crate/crossbeam-deque/0.8.8/source/) | 0.8.8 | `MIT OR Apache-2.0` |
 | [crossbeam-epoch](https://docs.rs/crate/crossbeam-epoch/0.9.21/source/) | 0.9.21 | `MIT OR Apache-2.0` |
@@ -114,6 +120,7 @@ A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scri
 | [lz4_flex](https://docs.rs/crate/lz4_flex/0.14.2/source/) | 0.14.2 | `MIT` |
 | [lzma-rust2](https://docs.rs/crate/lzma-rust2/0.26.1/source/) | 0.26.1 | `Apache-2.0` |
 | [lzma-rust2](https://docs.rs/crate/lzma-rust2/0.27.0/source/) | 0.27.0 | `Apache-2.0` |
+| [lzma-turbo](https://docs.rs/crate/lzma-turbo/0.12.6/source/) | 0.12.6 | `Apache-2.0` |
 | [md-5](https://docs.rs/crate/md-5/0.11.0/source/) | 0.11.0 | `MIT OR Apache-2.0` |
 | [memchr](https://docs.rs/crate/memchr/2.8.4/source/) | 2.8.4 | `Unlicense OR MIT` |
 | [miniz_oxide](https://docs.rs/crate/miniz_oxide/0.9.1/source/) | 0.9.1 | `MIT OR Zlib OR Apache-2.0` |
@@ -144,12 +151,14 @@ A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scri
 | [salsa20](https://docs.rs/crate/salsa20/0.11.0/source/) | 0.11.0 | `MIT OR Apache-2.0` |
 | [scrypt](https://docs.rs/crate/scrypt/0.12.0/source/) | 0.12.0 | `MIT OR Apache-2.0` |
 | [sevenz-rust2](https://docs.rs/crate/sevenz-rust2/0.30.0/source/) | 0.30.0 | `Apache-2.0` |
+| [sevenz-turbo](https://docs.rs/crate/sevenz-turbo/0.31.10/source/) | 0.31.10 | `Apache-2.0` |
 | [sha1](https://docs.rs/crate/sha1/0.11.0/source/) | 0.11.0 | `MIT OR Apache-2.0` |
 | [sha2](https://docs.rs/crate/sha2/0.11.3/source/) | 0.11.3 | `MIT OR Apache-2.0` |
 | [sha3](https://docs.rs/crate/sha3/0.12.0/source/) | 0.12.0 | `MIT OR Apache-2.0` |
 | [shake](https://docs.rs/crate/shake/0.1.0/source/) | 0.1.0 | `MIT OR Apache-2.0` |
 | [signature](https://docs.rs/crate/signature/3.0.0/source/) | 3.0.0 | `Apache-2.0 OR MIT` |
 | [simd-adler32](https://docs.rs/crate/simd-adler32/0.3.10/source/) | 0.3.10 | `MIT` |
+| [sirocco](https://docs.rs/crate/sirocco/0.4.3/source/) | 0.4.3 | `MIT OR Apache-2.0` |
 | [sponge-cursor](https://docs.rs/crate/sponge-cursor/0.1.0/source/) | 0.1.0 | `MIT OR Apache-2.0` |
 | [subtle](https://docs.rs/crate/subtle/2.6.1/source/) | 2.6.1 | `BSD-3-Clause` |
 | [tar](https://docs.rs/crate/tar/0.4.47/source/) | 0.4.47 | `MIT OR Apache-2.0` |

@@ -331,3 +331,51 @@ fn read_external_rar4_and_rar5() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn sampled_store_keeps_password_and_crc_checks() -> Result<()> {
+    let mut state = 42u32;
+    for protected in [false, true] {
+        let dir = tempfile::tempdir()?;
+        let mut sources = Vec::new();
+        for n in 0..4 {
+            let name = format!("part-{n}");
+            let path = dir.path().join(&name);
+            let data: Vec<_> = (0..300_000)
+                .map(|_| {
+                    state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                    (state >> 24) as u8
+                })
+                .collect();
+            fs::write(&path, &data)?;
+            sources.push(Source {
+                path,
+                name,
+                is_dir: false,
+                size: data.len() as u64,
+            });
+        }
+        let mut opts = Options::new(Format::Rar);
+        opts.password = protected.then(|| "test-only".to_owned());
+        let volumes = make_archive(dir.path(), &sources, &opts)?;
+        let path = &volumes[0];
+        let password = opts.password.as_deref();
+        let out = extract(path, password, None)?;
+        for src in &sources {
+            assert_eq!(fs::read(out.path().join(&src.name))?, fs::read(&src.path)?);
+        }
+        if protected {
+            assert!(extract(path, None, None).is_err());
+            assert!(extract(path, Some("incorrect"), None).is_err());
+        } else {
+            let archive = rar_rs::ArchiveReader::open(path)?;
+            let entry = archive.entry(archive.unique_entry("part-3")?)?;
+            assert_eq!(entry.method(), 0);
+            let mut raw = fs::read(path)?;
+            raw[entry.chunks()[0].data_offset as usize + 123] ^= 1;
+            fs::write(path, raw)?;
+            assert!(extract(path, None, None).is_err());
+        }
+    }
+    Ok(())
+}

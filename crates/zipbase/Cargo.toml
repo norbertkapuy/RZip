@@ -8,6 +8,8 @@ anyhow.workspace = true
 unicode-normalization = "0.1"
 zeroize = "1"
 fs2 = "0.4"
+libc = "0.2"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -1,4 +1,5 @@
 """Run from the repository root on macOS with Archive Utility set to save beside input."""
+import argparse
 import hashlib
 import json
 import shutil
@@ -8,14 +9,14 @@ import time
 import zipfile
 from pathlib import Path
 
-from benchmark import BIN, MIB, digest, manifest
+from benchmark import BIN, MIB, manifest
 
 TOOLS = ['RZip', '7-Zip', 'ditto', 'Archive Utility']
 
 
 def run(*args):
     start = time.perf_counter_ns()
-    subprocess.run(args, check=True, stdout=subprocess.DEVNULL, timeout=180)
+    subprocess.run(args, check=True, stdout=subprocess.DEVNULL)
     return (time.perf_counter_ns() - start) / 1e6
 
 
@@ -37,7 +38,7 @@ def generate(folder, case):
         (folder / 'noise.bin').write_bytes(noise(0, 32*MIB))
 
 
-def measure(root, case):
+def measure(root, case, rounds=8):
     data = root / 'Data'
     generate(data, case)
     expected = manifest(data)
@@ -46,7 +47,7 @@ def measure(root, case):
         for path in sorted(data.iterdir()):
             z.write(path, 'Data/' + path.name)
     for action in ['create', 'extract']:
-        for n in range(9):  # Round zero warms up each tool.
+        for n in range(rounds + 1):  # Round zero warms up each tool.
             offset = n % len(TOOLS)
             for tool in TOOLS[offset:] + TOOLS[:offset]:
                 with tempfile.TemporaryDirectory(dir=root) as tmp:
@@ -84,6 +85,13 @@ def measure(root, case):
 
 
 if __name__ == '__main__':
-    for sample in ['mixed', 'small', 'single', 'noise']:
+    parser = argparse.ArgumentParser(description=__doc__)
+    samples = ['mixed', 'small', 'single', 'noise']
+    parser.add_argument('--cases', nargs='+', choices=samples, default=samples)
+    parser.add_argument('--rounds', type=int, default=8)
+    args = parser.parse_args()
+    if args.rounds < 1:
+        parser.error('At least one measured round is required.')
+    for sample in args.cases:
         with tempfile.TemporaryDirectory() as directory:
-            measure(Path(directory), sample)
+            measure(Path(directory), sample, args.rounds)

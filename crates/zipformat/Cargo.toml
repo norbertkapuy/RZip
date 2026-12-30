@@ -10,3 +10,5 @@ zipbase.workspace = true
 zip = { version = "=9.10.1", default-features = false, features = ["aes-crypto", "deflate-flate2-zlib-rs", "bzip2", "deflate64", "legacy-zip", "lzma", "xz", "zeroize", "time"] }
 rayon = "1"
 libc = "0.2"
+sirocco = "=0.4.3"
+crc32fast = "1.5"

@@ -326,3 +326,89 @@ fn stored_payload_keeps_password_protection() -> Result<()> {
     run(&archive, opts.password.as_deref(), Some(&extracted), None)?;
     check_output(&extracted, &files)
 }
+
+fn noisy_bytes(n: usize) -> Vec<u8> {
+    let mut state = 0x9dfa558e_u32;
+    (0..n)
+        .map(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            (state >> 24) as u8
+        })
+        .collect()
+}
+
+#[test]
+fn solid_text_metadata_selection_and_store() -> Result<()> {
+    for with_store in [false, true] {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        let mut files = fixture(root)?;
+        let text = (0..40000)
+            .map(|i| format!("{i},test-{},value-{}\n", i % 239, i % 787))
+            .collect::<String>();
+        for (i, s) in files.iter_mut().enumerate() {
+            if s.size == 0 {
+                continue;
+            }
+            if with_store && i == 1 {
+                fs::write(&s.path, noisy_bytes(512 << 10))?;
+            } else {
+                fs::write(&s.path, &text)?;
+            }
+            s.size = s.path.metadata()?.len();
+        }
+        let path = root.join("text.7z");
+        let ctx = Context::default();
+        create(&path, &files, &Options::new(Format::Seven), &ctx)?;
+        assert_eq!(ctx.bytes(), files.iter().map(|s| s.size).sum::<u64>());
+        let archive =
+            sevenz_rust2::Archive::read(&mut fs::File::open(&path)?, &Default::default())?;
+        assert_eq!(archive.blocks.len(), if with_store { 2 } else { 1 });
+        let out = root.join("all");
+        assert_eq!(run(&path, None, Some(&out), None)?.len(), files.len());
+        check_output(&out, &files)?;
+        let one = root.join("single");
+        run(&path, None, Some(&one), Some("Adatok/b.txt"))?;
+        assert_eq!(fs::read_to_string(one.join("Adatok/b.txt"))?, text);
+        assert!(!one.join("Adatok/a.bin").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn mixed_solid_crc_and_partial_extraction() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut files = fixture(root)?;
+    for s in files.iter_mut().filter(|s| s.size != 0) {
+        let mut bytes = noisy_bytes(1536 << 10);
+        bytes.resize(3 << 20, 0);
+        fs::write(&s.path, &bytes)?;
+        s.size = bytes.len() as u64;
+    }
+    let path = root.join("mixed.7z");
+    create(
+        &path,
+        &files,
+        &Options::new(Format::Seven),
+        &Context::default(),
+    )?;
+    let archive = sevenz_rust2::Archive::read(&mut fs::File::open(&path)?, &Default::default())?;
+    assert_eq!(archive.blocks.len(), 1);
+    assert!((1 << 20..5 << 20).contains(&archive.pack_sizes()[0]));
+    let out = root.join("out");
+    run(&path, None, Some(&out), None)?;
+    check_output(&out, &files)?;
+    let selection = root.join("selection");
+    run(&path, None, Some(&selection), Some("Adatok/b.txt"))?;
+    assert!(!selection.join("Adatok/a.bin").exists());
+    assert_eq!(
+        fs::read(selection.join("Adatok/b.txt"))?,
+        fs::read(&files[2].path)?
+    );
+    let mut content = fs::read(&path)?;
+    content[1024] ^= 1;
+    fs::write(&path, content)?;
+    assert!(run(&path, None, Some(&root.join("bad")), None).is_err());
+    Ok(())
+}

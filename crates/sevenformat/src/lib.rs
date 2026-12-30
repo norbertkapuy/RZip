@@ -1,5 +1,7 @@
 //! 7z/LZMA2, including standard 7-Zip numbered volumes. The engine owns
 //! staging and publication; all extracted bytes pass through its shared Sink.
+mod solid;
+mod text;
 mod volumes;
 
 use anyhow::{Context as _, Result, anyhow, ensure};
@@ -10,8 +12,8 @@ use sevenz_rust2::{
 };
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read};
-use std::os::unix::fs::FileExt;
 use std::path::Path;
+use zipbase::probe::{Packing, packing};
 use zipbase::{Context, Level, Options, Sink, Source};
 
 const BUFFER: usize = 256 << 10;
@@ -65,34 +67,6 @@ impl Read for LazyInput<'_> {
     }
 }
 
-/// A cheap, bounded trial on three separated windows is more reliable than
-/// guessing from filename extensions. This is a sizing probe only: 7z
-/// payloads are always emitted with LZMA2, COPY or 7z AES.
-fn compressed_windows(src: &Source, ctx: &Context) -> Result<usize> {
-    const WINDOW: usize = 16 * 1024;
-    if src.size < 256 * 1024 {
-        return Ok(0);
-    }
-    let f = volumes::regular(&src.path)?;
-    let mut sample = [0; WINDOW];
-    let mut out = [0; WINDOW];
-    let mut deflate = flate2::Compress::new(flate2::Compression::fast(), false);
-    let mut count = 0;
-    let end = src.size - WINDOW as u64;
-    for pos in [0, end / 2, end] {
-        ctx.check()?;
-        f.read_exact_at(&mut sample, pos)?;
-        deflate.reset();
-        deflate.compress(&sample, &mut out, flate2::FlushCompress::Finish)?;
-        // Filling the entire budget already means the sample cannot shrink,
-        // even if the encoder still has pending output.
-        if deflate.total_out() >= WINDOW as u64 {
-            count += 1;
-        }
-    }
-    Ok(count)
-}
-
 fn methods(
     level: Level,
     size: u64,
@@ -142,7 +116,16 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
         .password
         .as_deref()
         .map(|p| AesEncoderOptions::new(Password::new(p)));
+    let plan = packing(sources, opts.level, ctx, opts.format)?;
     let output = volumes::Output::new(out, opts.volume)?;
+    if opts.level == Level::Balanced
+        && aes.is_none()
+        && opts.volume.is_none()
+        && text::eligible(sources, &plan)
+    {
+        return text::create(output, sources, &plan, ctx)
+            .context("A 7z-adatblokk írása sikertelen.");
+    }
     let mut writer = ArchiveWriter::new(BufWriter::with_capacity(BUFFER, output))
         .context("A 7z-író előkészítése sikertelen.")?;
     // Applies to the encrypted header even for an archive of only empty files.
@@ -170,17 +153,15 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     // directly into the encoder instead of being copied to a temporary buffer.
     let mut compress = Vec::new();
     let mut store = Vec::new();
-    for src in sources.iter().filter(|s| !s.is_dir && s.size != 0) {
+    for (src, kind) in sources.iter().zip(plan) {
         ctx.check()?;
-        let already_packed = if opts.level == Level::Strong {
-            0
-        } else {
-            compressed_windows(src, ctx)?
-        };
-        if already_packed == 3 {
+        if src.is_dir || src.size == 0 {
+            continue;
+        }
+        if kind == Packing::Store {
             store.push((src, false));
         } else {
-            compress.push((src, already_packed > 0));
+            compress.push((src, kind == Packing::Mixed));
         }
     }
     for (group, copy_only) in [(compress, false), (store, true)] {
@@ -317,6 +298,9 @@ pub fn read(input: &Path, password: Option<&str>, sink: &mut Sink<'_>) -> Result
         return Ok(());
     }
 
+    if pass.is_empty() && solid::eligible(&archive, sink) {
+        return solid::extract(&mut source, &archive, sink);
+    }
     for index in 0..archive.blocks.len() {
         sink.check()?;
         let block = BlockDecoder::new(1, index, &archive, &pass, &mut source);

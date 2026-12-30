@@ -1,0 +1,80 @@
+{"case": "mixed", "action": "create", "tool": "RZip", "round": 0, "ms": 239.571792, "bytes": 85337349}
+{"case": "mixed", "action": "create", "tool": "7-Zip", "round": 0, "ms": 448.231, "bytes": 83205213}
+{"case": "mixed", "action": "create", "tool": "ditto", "round": 0, "ms": 2532.125208, "bytes": 84428507}
+{"case": "mixed", "action": "create", "tool": "Archive Utility", "round": 0, "ms": 3300.352875, "bytes": 84433535}
+{"case": "mixed", "action": "create", "tool": "7-Zip", "round": 1, "ms": 455.605083, "bytes": 83205213}
+{"case": "mixed", "action": "create", "tool": "ditto", "round": 1, "ms": 2542.318459, "bytes": 84428507}
+{"case": "mixed", "action": "create", "tool": "Archive Utility", "round": 1, "ms": 3211.754542, "bytes": 84433535}
+{"case": "mixed", "action": "create", "tool": "RZip", "round": 1, "ms": 276.928292, "bytes": 85337349}
+{"case": "mixed", "action": "create", "tool": "ditto", "round": 2, "ms": 2540.850208, "bytes": 84428507}
+{"case": "mixed", "action": "create", "tool": "Archive Utility", "round": 2, "ms": 3304.551208, "bytes": 84433535}
+{"case": "mixed", "action": "create", "tool": "RZip", "round": 2, "ms": 238.644208, "bytes": 85337349}
+{"case": "mixed", "action": "create", "tool": "7-Zip", "round": 2, "ms": 435.441416, "bytes": 83205213}
+{"case": "mixed", "action": "create", "tool": "Archive Utility", "round": 3, "ms": 3163.237041, "bytes": 84433535}
+{"case": "mixed", "action": "create", "tool": "RZip", "round": 3, "ms": 239.09975, "bytes": 85337349}
+{"case": "mixed", "action": "create", "tool": "7-Zip", "round": 3, "ms": 447.129167, "bytes": 83205213}
+{"case": "mixed", "action": "create", "tool": "ditto", "round": 3, "ms": 2528.651167, "bytes": 84428507}
+{"case": "mixed", "action": "create", "tool": "RZip", "round": 4, "ms": 239.662542, "bytes": 85337349}
+{"case": "mixed", "action": "create", "tool": "7-Zip", "round": 4, "ms": 444.328375, "bytes": 83205213}
+{"case": "mixed", "action": "create", "tool": "ditto", "round": 4, "ms": 2532.838083, "bytes": 84428507}
+{"case": "mixed", "action": "create", "tool": "Archive Utility", "round": 4, "ms": 3308.971375, "bytes": 84433535}
+{"case": "mixed", "action": "extract", "tool": "RZip", "round": 0, "ms": 70.651459, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "7-Zip", "round": 0, "ms": 200.746959, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "ditto", "round": 0, "ms": 77.833084, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "Archive Utility", "round": 0, "ms": 768.654208, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "7-Zip", "round": 1, "ms": 202.292958, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "ditto", "round": 1, "ms": 78.698375, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "Archive Utility", "round": 1, "ms": 756.899167, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "RZip", "round": 1, "ms": 49.880708, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "ditto", "round": 2, "ms": 77.39475, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "Archive Utility", "round": 2, "ms": 760.50775, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "RZip", "round": 2, "ms": 50.447583, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "7-Zip", "round": 2, "ms": 204.199, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "Archive Utility", "round": 3, "ms": 736.466542, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "RZip", "round": 3, "ms": 49.949, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "7-Zip", "round": 3, "ms": 203.431959, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "ditto", "round": 3, "ms": 78.665209, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "RZip", "round": 4, "ms": 49.828041, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "7-Zip", "round": 4, "ms": 200.55225, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "ditto", "round": 4, "ms": 76.347125, "bytes": 84410749}
+{"case": "mixed", "action": "extract", "tool": "Archive Utility", "round": 4, "ms": 751.578875, "bytes": 84410749}
+{"case": "small", "action": "create", "tool": "RZip", "round": 0, "ms": 22.075708, "bytes": 2486433}
+{"case": "small", "action": "create", "tool": "7-Zip", "round": 0, "ms": 65.129459, "bytes": 2354598}
+{"case": "small", "action": "create", "tool": "ditto", "round": 0, "ms": 329.669667, "bytes": 2576905}
+{"case": "small", "action": "create", "tool": "Archive Utility", "round": 0, "ms": 788.234583, "bytes": 2615085}
+{"case": "small", "action": "create", "tool": "7-Zip", "round": 1, "ms": 57.485708, "bytes": 2354598}
+{"case": "small", "action": "create", "tool": "ditto", "round": 1, "ms": 300.497333, "bytes": 2576905}
+{"case": "small", "action": "create", "tool": "Archive Utility", "round": 1, "ms": 801.024708, "bytes": 2615085}
+{"case": "small", "action": "create", "tool": "RZip", "round": 1, "ms": 22.525708, "bytes": 2486433}
+{"case": "small", "action": "create", "tool": "ditto", "round": 2, "ms": 299.853041, "bytes": 2576905}
+{"case": "small", "action": "create", "tool": "Archive Utility", "round": 2, "ms": 787.320959, "bytes": 2615085}
+{"case": "small", "action": "create", "tool": "RZip", "round": 2, "ms": 22.169875, "bytes": 2486433}
+{"case": "small", "action": "create", "tool": "7-Zip", "round": 2, "ms": 56.979666, "bytes": 2354598}
+{"case": "small", "action": "create", "tool": "Archive Utility", "round": 3, "ms": 803.067459, "bytes": 2615085}
+{"case": "small", "action": "create", "tool": "RZip", "round": 3, "ms": 22.523375, "bytes": 2486433}
+{"case": "small", "action": "create", "tool": "7-Zip", "round": 3, "ms": 56.057333, "bytes": 2354598}
+{"case": "small", "action": "create", "tool": "ditto", "round": 3, "ms": 299.695167, "bytes": 2576905}
+{"case": "small", "action": "create", "tool": "RZip", "round": 4, "ms": 23.055833, "bytes": 2486433}
+{"case": "small", "action": "create", "tool": "7-Zip", "round": 4, "ms": 56.245209, "bytes": 2354598}
+{"case": "small", "action": "create", "tool": "ditto", "round": 4, "ms": 295.606208, "bytes": 2576905}
+{"case": "small", "action": "create", "tool": "Archive Utility", "round": 4, "ms": 800.357167, "bytes": 2615085}
+{"case": "small", "action": "extract", "tool": "RZip", "round": 0, "ms": 61.991958, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "7-Zip", "round": 0, "ms": 87.148917, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "ditto", "round": 0, "ms": 143.623583, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "Archive Utility", "round": 0, "ms": 691.008334, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "7-Zip", "round": 1, "ms": 87.952083, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "ditto", "round": 1, "ms": 147.388417, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "Archive Utility", "round": 1, "ms": 688.674541, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "RZip", "round": 1, "ms": 70.019583, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "ditto", "round": 2, "ms": 139.824375, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "Archive Utility", "round": 2, "ms": 687.092791, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "RZip", "round": 2, "ms": 67.3845, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "7-Zip", "round": 2, "ms": 93.845625, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "Archive Utility", "round": 3, "ms": 692.311375, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "RZip", "round": 3, "ms": 78.281708, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "7-Zip", "round": 3, "ms": 99.338792, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "ditto", "round": 3, "ms": 159.170417, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "RZip", "round": 4, "ms": 84.601708, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "7-Zip", "round": 4, "ms": 98.052125, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "ditto", "round": 4, "ms": 163.904167, "bytes": 2434675}
+{"case": "small", "action": "extract", "tool": "Archive Utility", "round": 4, "ms": 692.626, "bytes": 2434675}

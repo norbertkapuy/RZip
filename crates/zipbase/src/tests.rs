@@ -66,3 +66,60 @@ fn cancelled_during_io() -> Result<()> {
     assert_eq!(ctx.bytes(), 4);
     Ok(())
 }
+
+#[test]
+fn sampling_preserves_order_and_strong_mode() -> Result<()> {
+    use crate::probe::{Packing, packing};
+    let root = tempdir()?;
+    let ctx = Context::default();
+    let mut state = 17u32;
+    let noise: Vec<u8> = (0..512 * 1024)
+        .map(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            (state >> 24) as u8
+        })
+        .collect();
+    let mut sources = Vec::new();
+    for i in 0..8 {
+        let path = root.path().join(i.to_string());
+        let data = match i % 4 {
+            0 => noise.clone(),
+            1 => (0..30000)
+                .map(|j| format!("{j},sensor,{i},item\n"))
+                .collect::<String>()
+                .into_bytes(),
+            2 => vec![0; 524288],
+            _ => vec![0; 32],
+        };
+        fs::write(&path, &data)?;
+        sources.push(Source {
+            path,
+            name: i.to_string(),
+            size: data.len() as u64,
+            is_dir: false,
+        });
+    }
+    for format in [Format::Seven, Format::Rar] {
+        assert_eq!(
+            packing(&sources, Level::Strong, &ctx, format)?,
+            vec![Packing::Compress; 8]
+        );
+        assert_eq!(
+            packing(&sources, Level::Balanced, &ctx, format)?,
+            [
+                Packing::Store,
+                Packing::Text,
+                Packing::Compress,
+                Packing::Compress
+            ]
+            .repeat(2)
+        );
+        let selected = packing(&sources, Level::Fast, &ctx, format)?;
+        assert_eq!(selected[0], Packing::Store);
+    }
+    fs::remove_file(&sources[4].path)?;
+    assert!(packing(&sources, Level::Balanced, &ctx, Format::Seven).is_err());
+    ctx.cancel();
+    assert!(packing(&sources, Level::Strong, &ctx, Format::Rar).is_err());
+    Ok(())
+}
