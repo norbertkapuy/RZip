@@ -56,13 +56,18 @@ If the [Finder shortcuts](docs/usage.md#finder-shortcuts) are missing, enable th
 
 ## Installation
 
-Upgrading from 0.1.0 or earlier? Recheck your preferences and Finder services after installation. The app identifier changed in build 3.
+**RZip 0.1.4 is the first official release.** It requires an Apple Silicon Mac running macOS 12 or later.
 
-1. On an **Apple Silicon Mac running macOS 12 or later**, download the [DMG](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg). Compare the output of `shasum -a 256 RZip-0.1.4-arm64.dmg` in the download folder with [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/SHA256SUMS).
-2. Open the disk image, drag **RZip** to **Applications**, eject the image and open RZip from Applications.
-3. RZip uses an ad hoc signature without Apple notarization. If macOS blocks an unidentified developer, check the source and checksum before using [System Settings → Privacy & Security → Open Anyway](https://support.apple.com/en-us/102445). Stop if macOS reports damage or malware.
+1. Download the [RZip 0.1.4 disk image](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg).
+2. In Terminal, run `shasum -a 256 RZip-0.1.4-arm64.dmg` in the download folder. Compare the result with the DMG entry in [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/SHA256SUMS). Continue only if they match.
+3. Open the disk image, drag **RZip** to **Applications**, then eject the disk image.
+4. Open **RZip** from **Applications**. You can now drop files onto the window or [set up Finder shortcuts](docs/usage.md#finder-shortcuts).
 
-If you have 0.1.3, choose **RZip → Check for Updates…** to move to the new update channel. For 0.1.2 or earlier, install the DMG manually. Use **Settings → Updates** for daily checks or installation on quit. Checks are manual by default.
+RZip is signed ad hoc and has no Apple notarization. If macOS blocks the first launch because it cannot verify the developer, confirm that you trust the source and have verified the checksum before using [System Settings → Privacy & Security → Open Anyway](https://support.apple.com/en-us/102445). Stop if macOS reports damage or malware.
+
+### Check for updates
+
+Choose **RZip → Check for Updates…** to look for new versions. Checks are manual by default. In **Settings → Updates**, you can enable daily checks or install updates when you quit RZip.
 
 ## Settings
 

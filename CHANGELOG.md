@@ -1,31 +1,15 @@
 # RZip changelog
 
-## 0.1.4 · Build 6
+## 0.1.4 · First official release · Build 6
 
-- Get signed Sparkle updates and downloads from the main RZip repository. Version 0.1.3 can update directly to this build.
+RZip brings offline file compression and extraction to Apple Silicon Macs running macOS 12 or later.
 
-## 0.1.3 · Build 5
+- Create ZIP, 7z, RAR5 and TAR archives from files and folders. Choose Fast, Balanced or Strong compression where supported.
+- Use [Finder shortcuts](docs/usage.md#finder-shortcuts) to create a ZIP or 7z in one click, or drag files onto the RZip window or Dock icon.
+- Protect ZIP, 7z and RAR archives with a password. Encrypted 7z and RAR5 archives also hide filenames.
+- Split large files across multiple volumes or create independent archives that open separately.
+- Browse an archive and extract selected files and folders or unpack everything.
+- Choose English or Hungarian and save your preferred format, compression level and split settings.
+- Check for signed updates manually or enable daily checks and installation on quit.
 
-- Check for signed updates from RZip-Releases. Optionally check daily or install on quit.
-- Download the CAB relink kit separately from the public disk image.
-
-## 0.1.2 · Build 4
-
-- Open the archive settings directly from Finder or create ZIP and 7z archives in one click.
-- Start a password-protected archive with both password fields ready.
-- Extract beside the archive without replacing existing items, or choose a destination for a new subfolder.
-- Keep the existing Services command. See [Finder shortcuts](docs/usage.md#finder-shortcuts) for setup and troubleshooting.
-
-## 0.1.1 · Build 3
-
-- Remap local build paths and reject private directory prefixes in the distributed executable.
-- Use `io.github.norbertkapuy.RZip` and declare macOS 12 as the deployment target. Settings and service permissions may need to be selected again.
-- Verify the app separately from the benchmark executable. Add Apple Silicon CI, dependency checks and English build instructions.
-
-## 0.1.0 · Build 2
-
-- Create archives from Finder, the Dock or the RZip window.
-- Browse an archive and extract selected items or the entire contents.
-- Split large archives across volumes or create independent packages.
-- Protect ZIP, 7z and RAR archives with passwords. See the [format table](README.md#formats) for differences in filename protection and compatibility.
-- Switch between English and Hungarian and save compression and split preferences.
+[Installation](README.md#installation) · [Supported formats](README.md#formats) · [User guide](docs/usage.md)
