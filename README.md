@@ -4,21 +4,36 @@
     <img src="assets/Images.xcassets/WelcomeIcon.imageset/Light.png" width="112" height="112" alt="RZip app icon">
   </picture>
   <h1>RZip</h1>
-  <p><strong>File compression and extraction for macOS</strong><br>Pack files into ZIP, 7z or RAR archives directly from Finder.</p>
+  <p><strong>Fast ZIP compression for macOS, built in Rust</strong><br><a href="#zip-performance-on-apple-silicon">128 MiB in 292 ms</a> on an M3 Max in our 64-file ZIP test.</p>
   <p>
     <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.4"><img src="docs/badges/version.svg" alt="Release v0.1.4"></a>
     <img src="docs/badges/platform.svg" alt="macOS on Apple Silicon">
     <a href="LICENSE"><img src="docs/badges/license.svg" alt="Code licensed under Apache 2.0"></a>
   </p>
   <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.4/RZip-0.1.4-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
-  <p><a href="#installation">Installation</a> · <a href="docs/usage.md">User guide</a> · <a href="#formats">Formats</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#build-and-run">Build from source</a></p>
+  <p><a href="#zip-performance-on-apple-silicon">Benchmarks</a> · <a href="#installation">Installation</a> · <a href="docs/usage.md">User guide</a> · <a href="#formats">Formats</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#build-and-run">Build from source</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/welcome-dark.png">
     <img src="docs/screenshots/welcome-light.png" width="560" alt="RZip window with a drop area and buttons to create or open an archive">
   </picture>
 </div>
 
-RZip compresses files and folders on your Mac. Drop a project folder onto the Dock icon to create an archive, or open a ZIP you received and extract just the document you need. All archive operations work offline, with no separate compression tools to install.
+Create ZIP, 7z and RAR archives directly from Finder. Drop a folder onto the Dock icon or open an archive to extract just the files you need. All archive operations run locally on your Mac.
+
+## ZIP performance on Apple Silicon
+
+**RZip took 292 ms to compress 128 MiB across 64 files** on an M3 Max. That’s 44% less time than 7-Zip and 89.5% less than Apple’s `ditto`. The resulting ZIP was 2.6% larger than 7-Zip’s.
+
+| Tool | Create ZIP | ZIP size | Extract shared ZIP |
+| --- | ---: | ---: | ---: |
+| **RZip 0.1.4** | 292 ms | 81.38 MiB | 186 ms |
+| 7-Zip 26.06 | 522 ms | 79.35 MiB | 238 ms |
+| Apple ditto | 2,779 ms | 80.52 MiB | 133 ms |
+| Apple Archive Utility | 3,528 ms | 80.52 MiB | 824 ms |
+
+These are medians of eight runs on macOS 27.3 using synthetic sensor records and random bytes. Archive Utility took 12.1× as long to create the ZIP, including app launch and shutdown. We timed RZip’s Rust engine, 7-Zip and ditto from the command line. All four extracted the same ZIP, with ditto finishing first on this input.
+
+RZip’s [ZIP writer](crates/zipformat/src/lib.rs) uses Rayon and zlib-rs to compress eligible files concurrently, then writes them in order. A single large file takes a different path. See the [full benchmark](reports/mac-zip.md) for all four workloads, file integrity checks, raw timings and reproduction steps.
 
 ## Compress files and folders
 
