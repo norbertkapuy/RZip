@@ -4,7 +4,7 @@
     <img src="assets/Images.xcassets/WelcomeIcon.imageset/Light.png" width="112" height="112" alt="RZip app icon">
   </picture>
   <h1>RZip</h1>
-  <p>Create, split and extract archives in Finder. Your files stay on your Mac.</p>
+  <p><strong>File compression and extraction for macOS</strong><br>Pack files into ZIP, 7z or RAR archives directly from Finder.</p>
   <p>
     <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.4"><img src="docs/badges/version.svg" alt="Release v0.1.4"></a>
     <img src="docs/badges/platform.svg" alt="macOS on Apple Silicon">
@@ -18,7 +18,41 @@
   </picture>
 </div>
 
-RZip is a native macOS app with English and Hungarian menus. Drop a folder onto the Dock icon to compress it, or open an archive and choose which files to extract. The installed app works offline without Rust or an external archiver.
+RZip compresses files and folders on your Mac. Drop a project folder onto the Dock icon to create an archive, or open a ZIP you received and extract just the document you need. All archive operations work offline, with no separate compression tools to install.
+
+## Compress files and folders
+
+1. Select files or folders in Finder, right-click and choose **Compress with RZip…**. In RZip, press **⌘N** to start a new archive.
+2. Choose a format, enter a name without the extension and check where the archive will be saved.
+3. Expand **More Options** to choose a compression level. Use **Fast** when time matters, **Strong** to prioritize a smaller file or **Balanced** for everyday use.
+4. Click **Compress**, then **Show in Finder** to locate the archive.
+
+For a quick ZIP or 7z, right-click the selection and choose **RZip → Compress to ZIP** or **Compress to 7Z**. RZip saves a single archive beside the first selected item using your preferred compression level, without a password.
+
+### Protect files and filenames
+
+Choose **RZip → Compress with Password…** in Finder. Choose ZIP, 7z or RAR and enter the password twice. If the filenames are sensitive too, choose **7z** or **RAR**. RZip encrypts the file list in both formats. A password-protected ZIP can still reveal filenames.
+
+### Split a large archive
+
+Turn on **Split archive** for ZIP, 7z or RAR and set a part size. For example, if an upload limit is 100 MB per file, choose **100 MB** and pick the mode that fits what you’re sending.
+
+- **Multiple volumes** can spread one large file across several parts. Send every part together. To extract the archive, keep all parts in one folder and open the file listed below.
+- Choose **Independent archives** to create separate packages such as `Photos_001.zip` and `Photos_002.zip`. Recipients can open each package separately. Every file must fit in one package after compression.
+
+| Volume set | Open this file |
+| --- | --- |
+| ZIP | Final `.zip` |
+| 7z | First `.7z.001` |
+| RAR | First numbered `.part…rar` |
+
+## Extract files
+
+Open an archive with **⌘O** or choose **Open With → RZip** in Finder. Expand **Contents**, check the files or folders you want and click **Extract Selected**. RZip keeps their folder structure. Choose **Extract All** for the entire archive.
+
+To unpack everything directly from Finder, right-click the archive and choose **RZip → Extract Here** to place the contents beside it, or **Extract to Folder…** to create a new folder in a location you choose.
+
+If the [Finder shortcuts](docs/usage.md#finder-shortcuts) are missing, enable the RZip extension or use **Services → Compress with RZip…**. Finder’s built-in **Compress** command still uses macOS.
 
 ## Installation
 
@@ -29,34 +63,6 @@ Upgrading from 0.1.0 or earlier? Recheck your preferences and Finder services af
 3. RZip uses an ad hoc signature without Apple notarization. If macOS blocks an unidentified developer, check the source and checksum before using [System Settings → Privacy & Security → Open Anyway](https://support.apple.com/en-us/102445). Stop if macOS reports damage or malware.
 
 If you have 0.1.3, choose **RZip → Check for Updates…** to move to the new update channel. For 0.1.2 or earlier, install the DMG manually. Use **Settings → Updates** for daily checks or installation on quit. Checks are manual by default.
-
-## Right-click in Finder
-
-Select files or folders and choose **Compress with RZip…** to review the format, name and destination. For a one-click archive, choose **RZip → Compress to ZIP** or **Compress to 7Z**. These shortcuts save beside the selection without a password. For sensitive files choose **RZip → Compress with Password…**.
-
-Right-click one archive and choose **RZip → Extract Here** to put its contents alongside it, or **Extract to Folder…** to create a separate folder in a location you choose. Finder’s built-in **Compress** still uses macOS.
-
-If the menu is missing, [enable the Finder extension](docs/usage.md#finder-shortcuts) or choose **Services → Compress with RZip…**.
-
-## First archive
-
-1. Press **⌘N** and select a folder, or right-click a selection in Finder and choose **Compress with RZip…**.
-2. Choose ZIP, enter a name without the extension and check the destination. Click **Compress**.
-3. Press **⌘O** and open the result. Expand **Contents** to select entries or use **Extract All** to extract everything into a new folder.
-
-See the [user guide](docs/usage.md) for password protection, splitting, selective extraction and settings.
-
-### Sending large files
-
-Choose **multiple volumes** when one file must span several parts. Keep the entire set together and open the entry point below. Choose **independent archives** when recipients should be able to extract each package separately. In that mode each file must fit into one package after compression.
-
-| Volume set | Open this file |
-| --- | --- |
-| ZIP | Final `.zip` |
-| 7z | First `.7z.001` |
-| RAR | First numbered `.part…rar` |
-
-The minimum part size is 65,536 bytes. The interface uses decimal units (1 MB = 1,000,000 bytes).
 
 ## Settings
 
@@ -73,11 +79,12 @@ English is the default language. Choose **RZip → Settings…** (⌘,) to switc
 | GZ, BZ2, XZ, ZST | Single file | Yes | No |
 | ISO 9660, CAB, CPIO, XAR | No | Yes | No |
 
-Password-protected ZIP files can still expose filenames. RZip does not save archive passwords in preferences. See the [compatibility report](reports/kompatibilitas.md) for supported combinations and exceptions.
+RZip does not save archive passwords in preferences. See the [compatibility report](reports/kompatibilitas.md) for supported combinations and exceptions.
 
 ## Limits
 
 - Use regular files and directories. Links, special files and conflicting paths are rejected. Extraction does not fully restore permissions, ownership or extended attributes. Use a dedicated backup tool for system and app restores.
+- The minimum part size is 65,536 bytes. Part sizes use decimal units (1 MB = 1,000,000 bytes).
 - Split ZIP creation may need roughly twice the archive size in temporary storage. A set supports up to 65,535 volumes. A forced shutdown can leave a partial set because volumes are moved individually.
 - Resource limits apply to archive indexes, decoders and buffered entries. See the [limits guide](docs/usage.md), [ZIP notes](reports/ZIP.md) and [RAR notes](reports/rar/README.md).
 
@@ -105,7 +112,7 @@ The build targets macOS 12 or later. Testing on macOS 27.3 does not establish co
 ```mermaid
 flowchart TD
     A[Finder, Dock and AppKit] --> B[desktop]
-    F[Finder Sync extension] --> B
+    S[Finder Sync extension] --> B
     B --> C[engine]
     C --> D[zipformat]
     C --> E[sevenformat]
