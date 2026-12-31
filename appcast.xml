@@ -2,12 +2,12 @@
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
 <channel><title>RZip for macOS</title>
-<item><title>RZip 0.1.5</title>
-<sparkle:version>7</sparkle:version>
-<sparkle:shortVersionString>0.1.5</sparkle:shortVersionString>
+<item><title>RZip 0.1.6</title>
+<sparkle:version>8</sparkle:version>
+<sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
-<enclosure url="https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/RZip-0.1.5-arm64.dmg" length="11174112" type="application/octet-stream" sparkle:edSignature="G6uvzOe4rdzUhZGA5WGaLWctzzulHxNRWkgUuWOcVmA+Y9JzV0uw8EYWp2VAM3l0vScZYDwJkRt21jdp3+qFBQ=="></enclosure>
+<enclosure url="https://github.com/norbertkapuy/RZip/releases/download/v0.1.6/RZip-0.1.6-arm64.dmg" length="11682777" type="application/octet-stream" sparkle:edSignature="zZpjXxd5uzez1eoo7BuGHNZ3TEDZX9uni8AWy5sevmi9G8V1OkxRgvsM+jW8LaT85fClw+1KPYx+p9ixil2xAw=="></enclosure>
 </item></channel></rss><!-- sparkle-signatures:
-edSignature: F43Z+vKg5PcvmTGbDwNrUTMMHr7QUZN0UDuBiqiMRpIqSHQVQePleRwVZBgQJDzCU7N78otzAaYJoeS+9y9nAw==
+edSignature: G6lqRHOGgNMIxgQzU+rNOPxuzkgRtipqPeF/0R+qjWlgPxH/BM7sWKeYdOz3jf5eDpJKFIE9t7xXzD94AbvqCw==
 length: 913
 -->
