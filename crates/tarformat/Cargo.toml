@@ -8,10 +8,11 @@ anyhow.workspace = true
 zipbase.workspace = true
 tar = { version = "0.4.47", default-features = false }
 flate2 = { version = "1.2", default-features = false, features = ["zlib-rs", "runtime_detection"] }
-# The default libbz2-rs-sys implementation is Rust. Do not select bzip2-sys.
-bzip2 = "0.6.1"
-lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "encoder", "xz"] }
+bzip2-turbo = "=0.2.5"
+lzma-turbo = { version = "=0.12.6", default-features = false, features = ["std", "asm", "enc", "xz", "native-crypto"] }
 zstandard = "0.1.9"
+sirocco = "=0.4.3"
+rayon = "1"
 
 [dev-dependencies]
 tempfile.workspace = true

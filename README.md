@@ -4,13 +4,13 @@
     <img src="assets/Images.xcassets/WelcomeIcon.imageset/Light.png" width="112" height="112" alt="RZip app icon">
   </picture>
   <h1>RZip</h1>
-  <p><strong>Fast file compression for macOS, built in Rust</strong><br><a href="#performance-on-apple-silicon">128 MiB in 239 ms</a> on an M3 Max in our 64-file ZIP test.</p>
+  <p><strong>Fast file compression for macOS, built in Rust</strong><br><a href="#performance-on-apple-silicon">128 MiB in 165 ms</a> on an M3 Max in our 64-file ZIP test.</p>
   <p>
-    <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.5"><img src="docs/badges/version.svg" alt="Release v0.1.5"></a>
+    <a href="https://github.com/norbertkapuy/RZip/releases/tag/v0.1.6"><img src="docs/badges/version.svg" alt="Release v0.1.6"></a>
     <img src="docs/badges/platform.svg" alt="macOS on Apple Silicon">
     <a href="LICENSE"><img src="docs/badges/license.svg" alt="Code licensed under Apache 2.0"></a>
   </p>
-  <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/RZip-0.1.5-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
+  <p><strong><a href="https://github.com/norbertkapuy/RZip/releases/download/v0.1.6/RZip-0.1.6-arm64.dmg">Download RZip for Mac · DMG</a></strong></p>
   <p><a href="#performance-on-apple-silicon">Benchmarks</a> · <a href="#installation">Installation</a> · <a href="docs/usage.md">User guide</a> · <a href="#formats">Formats</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#build-and-run">Build from source</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/welcome-dark.png">
@@ -22,9 +22,42 @@ Create ZIP, 7z and RAR archives directly from Finder. Drop a folder onto the Doc
 
 ## Performance on Apple Silicon
 
-**RZip compressed 128 MiB in 239 ms and extracted the shared ZIP in 50 ms.** On this folder, compression took 46% less time than 7-Zip and 91% less than Apple’s ditto. The ZIP was 2.6% larger than 7-Zip’s. Extraction took 36% less time than ditto.
+### ZIP · RZip, Keka and BetterZip
 
-We measured the **RZip 0.1.5 Rust engine** in Balanced mode on an M3 Max running macOS 27.3. Times are medians in **milliseconds** after one warm-up. Lower is better. Each extractor received the same archive for a given test. We checked paths, file sizes and SHA-256 hashes after every run.
+We tested the RZip 0.1.6 Rust engine in Balanced mode on an M3 Max running macOS 27.3. Each row shows the median of six timed runs after a warm-up. All three tools extracted the same ZIP for each input.
+
+| Input | Tool | Create (ms) | ZIP (MiB) | Extract (ms) |
+| --- | --- | ---: | ---: | ---: |
+| 64 mixed files · 128 MiB | **RZip 0.1.6** | 164.9 | 80.01 | 51.8 |
+| 64 mixed files · 128 MiB | Keka 1.6.8 CLI | 526.3 | 79.35 | 246.1 |
+| 64 mixed files · 128 MiB | BetterZip 6.2.1 · 7za | 491.5 | 79.35 | 195.9 |
+| 512 text files · 8 MiB | **RZip 0.1.6** | 25.0 | 2.15 | 77.1 |
+| 512 text files · 8 MiB | Keka 1.6.8 CLI | 96.6 | 2.25 | 134.7 |
+| 512 text files · 8 MiB | BetterZip 6.2.1 · 7za | 64.9 | 2.25 | 94.3 |
+
+The timer includes process startup and file I/O. Keka ran through its CLI. BetterZip used its bundled 7za helper. We checked the restored contents after every run. Results vary with the hardware, input and compression settings.
+
+### XZ, Bzip2, Gzip and Zstandard · 16 MiB of mixed data
+
+These development measurements show the compression paths introduced in 0.1.6. Each cell gives the median of five runs in milliseconds. Lower is faster.
+
+| Format | RZip create | Keka create | BetterZip create | RZip extract | Keka extract | BetterZip extract |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XZ | 227.41 | 2,771.18 | 1,999.35 | 27.12 | 82.93 | 43.43 |
+| TAR.XZ | 225.44 | 2,829.05 | 2,071.84 | 24.41 | 116.70 | 56.47 |
+| BZ2 | 98.80 | 124.29 | 92.29 | 47.82 | 504.17 | 369.71 |
+| TAR.BZ2 | 122.41 | 165.97 | 99.80 | 45.03 | 549.56 | 389.72 |
+| GZ | 22.37 | 79.54 | 669.48 | 8.87 | 47.21 | 29.37 |
+| TAR.GZ | 23.74 | 132.22 | 694.23 | 9.30 | 84.69 | 44.51 |
+| ZST | 15.44 | 56.73 | 21.78 | 11.86 | 44.98 | 12.79 |
+| TAR.ZST | 16.50 | 100.53 | 36.74 | 10.66 | 79.85 | 31.06 |
+
+On this input, BetterZip’s helpers created BZ2 and TAR.BZ2 faster. The RZip engine extracted all eight formats faster. For compressed TAR, the external commands used an intermediate TAR file and two launches. RZip streamed the TAR data in one process. For TAR.ZST, RZip wrote 10.83 MB versus 9.62 MB for Keka and 9.61 MB for BetterZip.
+
+[Methods, sizes and raw data](reports/v0.1.6/README.md) · [ZIP and 7z controls](reports/perf.md) · [Previous measurements](reports/v0.1.5/README.md)
+
+<details>
+<summary>RZip 0.1.5 results, including the Apple and 7-Zip comparisons</summary>
 
 ### ZIP · RZip vs Keka, BetterZip, 7-Zip and Apple
 
@@ -73,7 +106,9 @@ Keka 1.6.8 ran its 7zz command at level 5. We called 7za 26.05 from BetterZip 6.
 
 The earlier build is an internal baseline from before the RAR and TAR changes. RZip can skip compression for data that appears incompressible. Plain TAR groups files without compressing them. Each row uses four runs. Keka’s CLI includes launcher overhead. We ran BetterZip’s GNU tar helper directly. A dash means no comparable measurement.
 
-These warm-cache tests use synthetic, unencrypted files on one Mac. In a separate [7-Zip comparison](reports/perf.md), RZip took 35% longer to extract the text-only 7z sample. Startup costs vary, especially for short jobs. Results depend on the input, compression settings and hardware. [Method, raw timings and reproduction steps](reports/v0.1.5/README.md)
+[0.1.5 methodology and raw data](reports/v0.1.5/README.md)
+
+</details>
 
 ## Compress files and folders
 
@@ -111,10 +146,10 @@ If the [Finder shortcuts](docs/usage.md#finder-shortcuts) are missing, enable th
 
 ## Installation
 
-**RZip 0.1.5** requires an Apple Silicon Mac running macOS 12 or later.
+**RZip 0.1.6** requires an Apple Silicon Mac running macOS 12 or later.
 
-1. Download the [RZip 0.1.5 disk image](https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/RZip-0.1.5-arm64.dmg).
-2. In Terminal, run `shasum -a 256 RZip-0.1.5-arm64.dmg` in the download folder. Compare the result with the DMG entry in [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.5/SHA256SUMS). Continue only if they match.
+1. Download the [RZip 0.1.6 disk image](https://github.com/norbertkapuy/RZip/releases/download/v0.1.6/RZip-0.1.6-arm64.dmg).
+2. In Terminal, run `shasum -a 256 RZip-0.1.6-arm64.dmg` in the download folder. Compare the result with the DMG entry in [SHA256SUMS](https://github.com/norbertkapuy/RZip/releases/download/v0.1.6/SHA256SUMS). Continue only if they match.
 3. Open the disk image, drag **RZip** to **Applications**, then eject the disk image.
 4. Open **RZip** from **Applications**. You can now drop files onto the window or [set up Finder shortcuts](docs/usage.md#finder-shortcuts).
 
@@ -150,7 +185,7 @@ RZip does not save archive passwords in preferences. See the [compatibility repo
 
 ## Build and run
 
-For CAB modifications use the [relink guide](docs/CAB.md). The first build fetches the pinned Sparkle distribution. The commands below build this checkout.
+For CAB and Bzip2 library modifications use the [relink guide](docs/CAB.md). The first build fetches the pinned Sparkle distribution. The commands below build this checkout.
 
 Use an Apple Silicon Mac with Xcode 26 or newer (including actool and swiftc), Python 3 and Rust installed through [rustup](https://rust-lang.org/tools/install/). Use Rust 1.101.0. Cargo downloads dependencies on the first build.
 
@@ -192,6 +227,6 @@ This repository contains source snapshots maintained by the author. External pul
 
 Original RZip code, build scripts and original documentation are licensed under the [Apache License 2.0](LICENSE). The icon and artwork are excluded. See [NOTICE](NOTICE).
 
-**CAB decoding uses the statically linked ms-compress library under GNU LGPL 2.1.** See the [license text](docs/licences/ms-compress/src/LICENSE-LGPL-2.1) and [source and relinking guide](docs/CAB.md). Each binary distribution must include equivalent access to the matching CAB relink archive. In the macOS app choose **RZip → Licenses and Source Code…** to locate the notices and rebuild instructions.
+CAB decoding uses ms-compress under GNU LGPL 2.1. Bzip2 uses bzip2-turbo under [GNU LGPL 2.1 or later](docs/licences/bzip2-turbo/COPYING) with MIT adapters. Both libraries are statically linked. See the [license text](docs/licences/ms-compress/src/LICENSE-LGPL-2.1) and [source and relinking guide](docs/CAB.md). Each binary distribution must include equivalent access to the matching relink archive for both libraries. In the macOS app choose **RZip → Licenses and Source Code…** to locate the notices and rebuild instructions.
 
 Third-party components retain their own terms. See the [dependency inventory](docs/LICENCES.md), [third-party notices](docs/licences/THIRD_PARTY.txt) and [icon provenance](assets/ImageGen.md). Review the [publication checklist](docs/PUBLICATION.md) before distributing a build.

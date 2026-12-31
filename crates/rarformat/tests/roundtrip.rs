@@ -379,3 +379,162 @@ fn sampled_store_keeps_password_and_crc_checks() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn similar_text_and_stored_members_survive_reordering() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let mut files = make_files(root)?;
+    let text = (0..24000)
+        .map(|n| format!("{n},item-{},{}\n", n % 137, n * 17))
+        .collect::<String>()
+        .into_bytes();
+    let mut state = 123u32;
+    let noise: Vec<_> = (0..400000)
+        .map(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            (state >> 24) as u8
+        })
+        .collect();
+    fs::write(&files[2].path, &text)?;
+    files[2].size = text.len() as u64;
+    fs::write(&files[4].path, &noise)?;
+    files[4].size = noise.len() as u64;
+    let mut changed = text.clone();
+    changed[0] = b'9';
+    let name = "folder/új.csv";
+    let path = root.join(name);
+    fs::write(&path, &changed)?;
+    files.push(Source {
+        name: name.into(),
+        path,
+        size: changed.len() as u64,
+        is_dir: false,
+    });
+    let opts = Options::new(Format::Rar);
+    let archive = make_archive(root, &files, &opts)?;
+    let arc = &archive[0];
+    let reader = rar_rs::ArchiveReader::open(arc)?;
+    assert!(reader.is_solid());
+    assert_eq!(reader.entry(reader.unique_entry("photo.bin")?)?.method(), 0);
+    let out = extract(arc, None, None)?;
+    for s in &files {
+        if s.is_dir {
+            assert!(out.path().join(&s.name).is_dir());
+        } else {
+            assert_eq!(fs::read(out.path().join(&s.name))?, fs::read(&s.path)?);
+        }
+    }
+    let one = extract(arc, None, Some(&HashSet::from([name.to_owned()])))?;
+    assert_eq!(fs::read(one.path().join(name))?, changed);
+    assert!(!one.path().join("folder/test.txt").exists());
+    let offset = reader.entry(reader.unique_entry(name)?)?.chunks()[0].data_offset;
+    drop(reader);
+    let mut bytes = fs::read(arc)?;
+    bytes[offset as usize + 2] ^= 1;
+    fs::write(arc, bytes)?;
+    assert!(extract(arc, None, None).is_err());
+    Ok(())
+}
+
+#[test]
+fn strong_repeats_are_bounded_and_store_remains_fast() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let mut state = 81u32;
+    let mut payload: Vec<_> = (0..350_000)
+        .map(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            (state >> 24) as u8
+        })
+        .collect();
+    let mut members = Vec::new();
+    for i in 0..4 {
+        let name = format!("rev{i}.bin");
+        let path = root.join(&name);
+        payload[i * 57] ^= 1;
+        fs::write(&path, &payload)?;
+        members.push(Source {
+            path,
+            name,
+            is_dir: false,
+            size: payload.len() as u64,
+        });
+    }
+    for level in [Level::Balanced, Level::Strong] {
+        let mut opts = Options::new(Format::Rar);
+        opts.level = level;
+        let arc = root.join(format!("{level:?}.rar"));
+        create(&arc, &members, &opts, &Context::default())?;
+        let reader = rar_rs::ArchiveReader::open(&arc)?;
+        assert_eq!(reader.is_solid(), level == Level::Strong);
+        if level == Level::Strong {
+            assert!(arc.metadata()?.len() < 700_000);
+        }
+        let out = extract(&arc, None, None)?;
+        for src in &members {
+            assert_eq!(fs::read(out.path().join(&src.name))?, fs::read(&src.path)?);
+        }
+    }
+    let mut opts = Options::new(Format::Rar);
+    opts.level = Level::Strong;
+    opts.password = Some("test-only".into());
+    let path = root.join("protected.rar");
+    create(&path, &members, &opts, &Context::default())?;
+    assert!(extract(&path, Some("incorrect"), None).is_err());
+    let out = extract(&path, opts.password.as_deref(), None)?;
+    assert_eq!(fs::read(out.path().join("rev3.bin"))?, payload);
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires macOS bsdtar and the independent RAR-enabled 7-Zip"]
+fn external_readers_restore_empty_files_and_solid_history() -> Result<()> {
+    for solid in [false, true] {
+        let root = tempfile::tempdir()?;
+        let mut files = make_files(root.path())?;
+        let long_name = format!("folder/{}", "a".repeat(155));
+        let long_path = root.path().join(&long_name);
+        fs::write(&long_path, [])?;
+        files.push(Source {
+            name: long_name,
+            path: long_path,
+            size: 0,
+            is_dir: false,
+        });
+        if solid {
+            for s in files.iter_mut().filter(|s| s.size > 0) {
+                let payload = b"2026-12-31,000123,abc,4567\n".repeat(12000);
+                fs::write(&s.path, &payload)?;
+                s.size = payload.len() as u64;
+            }
+        }
+        let volumes = make_archive(root.path(), &files, &Options::new(Format::Rar))?;
+        let arc = &volumes[0];
+        assert_eq!(rar_rs::ArchiveReader::open(arc)?.is_solid(), solid);
+        let mut readers = [
+            Command::new("bsdtar"),
+            Command::new(std::env::var("THREEZIP_7ZZ")?),
+        ];
+        readers[0].arg("-xf").arg(arc);
+        readers[1].arg("x").arg(arc);
+        for mut cmd in readers {
+            let dest = tempfile::tempdir()?;
+            let result = cmd.current_dir(dest.path()).output()?;
+            ensure!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            for s in &files {
+                let path = dest.path().join(&s.name);
+                if s.is_dir {
+                    assert!(path.is_dir());
+                } else {
+                    assert_eq!(fs::read(path)?, fs::read(&s.path)?);
+                }
+            }
+        }
+    }
+    Ok(())
+}

@@ -1,5 +1,6 @@
 //! 7z/LZMA2, including standard 7-Zip numbered volumes. The engine owns
 //! staging and publication; all extracted bytes pass through its shared Sink.
+mod repeat;
 mod solid;
 mod text;
 mod volumes;
@@ -8,7 +9,7 @@ use anyhow::{Context as _, Result, anyhow, ensure};
 use sevenz_rust2::{
     Archive, ArchiveEntry, ArchiveWriter, BlockDecoder, EncoderConfiguration, EncoderMethod, Error,
     Password, SourceReader,
-    encoder_options::{AesEncoderOptions, Lzma2Options},
+    encoder_options::{AesEncoderOptions, DeltaOptions, Lzma2Options},
 };
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read};
@@ -71,7 +72,7 @@ fn methods(
     level: Level,
     size: u64,
     entries: usize,
-    mixed: bool,
+    kind: Packing,
     aes: Option<&AesEncoderOptions>,
     ctx: &Context,
 ) -> Vec<EncoderConfiguration> {
@@ -80,7 +81,8 @@ fn methods(
     let (preset, dict, chunk, max_threads) = match level {
         Level::Fast => (1, 1 << 20, 4 << 20, 16),
         Level::Balanced if small => (4, 4 << 20, 4 << 20, 16),
-        Level::Balanced if mixed => (3, 4 << 20, 4 << 20, 16),
+        Level::Balanced if matches!(kind, Packing::Delta(_)) => (1, 1 << 20, 1 << 20, 4),
+        Level::Balanced if kind == Packing::Mixed => (3, 4 << 20, 4 << 20, 16),
         Level::Balanced => (3, 4 << 20, 16 << 20, 16),
         Level::Strong => (8, 32 << 20, 64 << 20, 4),
     };
@@ -121,15 +123,21 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     if opts.level == Level::Balanced
         && aes.is_none()
         && opts.volume.is_none()
-        && text::eligible(sources, &plan)
+        && let Some(batch) = text::plan(sources, &plan)
     {
-        return text::create(output, sources, &plan, ctx)
-            .context("A 7z-adatblokk írása sikertelen.");
+        return text::create(output, batch, ctx).context("A 7z-adatblokk írása sikertelen.");
     }
     let mut writer = ArchiveWriter::new(BufWriter::with_capacity(BUFFER, output))
         .context("A 7z-író előkészítése sikertelen.")?;
     // Applies to the encrypted header even for an archive of only empty files.
-    writer.set_content_methods(methods(opts.level, 0, 0, false, aes.as_ref(), ctx));
+    writer.set_content_methods(methods(
+        opts.level,
+        0,
+        0,
+        Packing::Compress,
+        aes.as_ref(),
+        ctx,
+    ));
     writer.set_encrypt_header(aes.is_some());
     for src in sources.iter().filter(|s| s.is_dir || s.size == 0) {
         ctx.check()?;
@@ -158,28 +166,40 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
         if src.is_dir || src.size == 0 {
             continue;
         }
-        if kind == Packing::Store {
-            store.push((src, false));
+        if matches!(kind, Packing::Store(_)) {
+            store.push((src, kind));
         } else {
-            compress.push((src, kind == Packing::Mixed));
+            compress.push((src, kind));
         }
+    }
+    // A filter applies to a whole solid block. Keep unlike strides separate.
+    let stride = |kind: Packing| match kind {
+        Packing::Delta(d) => d,
+        _ => 0,
+    };
+    if compress.iter().any(|&(_, kind)| stride(kind) != 0) {
+        compress.sort_by_key(|&(_, kind)| stride(kind));
     }
     for (group, copy_only) in [(compress, false), (store, true)] {
         let mut files = group.into_iter().peekable();
-        while files.peek().is_some() {
+        while let Some(&(_, first)) = files.peek() {
             let mut size = 0u64;
             let mut entries = Vec::new();
             let mut readers = Vec::new();
-            let mut mixed = false;
-            while let Some(&(src, partial)) = files.peek() {
+            let mut profile = first;
+            while let Some(&(src, kind)) = files.peek() {
                 ctx.check()?;
                 if !entries.is_empty()
-                    && (entries.len() >= MAX_ENTRIES || size.saturating_add(src.size) > MAX_BLOCK)
+                    && (stride(kind) != stride(first)
+                        || entries.len() >= MAX_ENTRIES
+                        || size.saturating_add(src.size) > MAX_BLOCK)
                 {
                     break;
                 }
                 files.next();
-                mixed |= partial;
+                if kind == Packing::Mixed {
+                    profile = kind;
+                }
                 size += src.size;
                 let entry = ArchiveEntry::from_path(&src.path, src.name.clone());
                 ensure!(
@@ -203,14 +223,12 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
                 };
                 writer.set_content_methods(vec![method]);
             } else {
-                writer.set_content_methods(methods(
-                    opts.level,
-                    size,
-                    entries.len(),
-                    mixed,
-                    aes.as_ref(),
-                    ctx,
-                ));
+                let mut chain =
+                    methods(opts.level, size, entries.len(), profile, aes.as_ref(), ctx);
+                if let Packing::Delta(d) = first {
+                    chain.push(DeltaOptions::from_distance(d.into()).into());
+                }
+                writer.set_content_methods(chain);
             }
             if let Err(e) = writer.push_archive_entries(entries, readers) {
                 ctx.check()?;

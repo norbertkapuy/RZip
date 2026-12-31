@@ -12,11 +12,32 @@ pub enum Packing {
     #[default]
     Compress,
     Text,
+    NumericText,
     Mixed,
-    Store,
+    // A grouping hint only. Encoders must compare actual bytes before reuse.
+    Store(u64),
+    Delta(u8),
 }
 
-fn sample(src: &Source, ctx: &Context, windows: usize) -> Result<Packing> {
+// Rank byte strides cheaply, then require a large, consistent improvement
+// in actual compressed size. A low difference alone also occurs in zero runs.
+fn stride(data: &[u8]) -> Option<u8> {
+    let (cost, distance) = [1u8, 2, 3, 4, 6, 8, 12, 16, 24, 32]
+        .into_iter()
+        .map(|d| {
+            let at = usize::from(d);
+            let cost: u32 = data[at..at + 2048]
+                .iter()
+                .zip(data)
+                .map(|(&a, &b)| u32::from(a.wrapping_sub(b).cast_signed().unsigned_abs()))
+                .sum();
+            (cost, d)
+        })
+        .min()?;
+    (cost < 2048 * 32).then_some(distance)
+}
+
+fn sample(src: &Source, ctx: &Context, windows: usize, adaptive: bool) -> Result<Packing> {
     let f = File::options()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -34,6 +55,9 @@ fn sample(src: &Source, ctx: &Context, windows: usize) -> Result<Packing> {
     let end = src.size - WINDOW as u64;
     let mut first = [0; 64];
     let mut text = true;
+    let mut numeric = adaptive;
+    let mut delta = None;
+    let mut hint = 0;
     for i in 0..windows {
         ctx.check()?;
         let pos = (u128::from(end) * i as u128 / (windows - 1) as u128) as u64;
@@ -41,6 +65,9 @@ fn sample(src: &Source, ctx: &Context, windows: usize) -> Result<Packing> {
         text &= sample
             .iter()
             .all(|b| b.is_ascii_graphic() || b.is_ascii_whitespace());
+        if numeric && text {
+            numeric = sample.iter().filter(|b| b.is_ascii_digit()).count() * 3 >= WINDOW;
+        }
         // Locally random windows can be copies of the same distant data.
         if i == 0 {
             first.copy_from_slice(&sample[..64]);
@@ -49,14 +76,42 @@ fn sample(src: &Source, ctx: &Context, windows: usize) -> Result<Packing> {
         }
         deflate.reset();
         deflate.compress(&sample, &mut out, flate2::FlushCompress::Finish)?;
-        if deflate.total_out() >= WINDOW as u64 {
+        let raw = deflate.total_out();
+        if adaptive && !text {
+            if i == 1 {
+                hint = u64::from_le_bytes(sample[..8].try_into().unwrap());
+            }
+            if i == 0 && raw >= WINDOW as u64 / 16 {
+                delta = stride(&sample);
+            }
+            if let Some(distance) = delta {
+                let d = usize::from(distance);
+                for j in (d..WINDOW).rev() {
+                    sample[j] = sample[j].wrapping_sub(sample[j - d]);
+                }
+                deflate.reset();
+                deflate.compress(&sample, &mut out, flate2::FlushCompress::Finish)?;
+                // Do not replace the very cheap COPY path with expensive
+                // compression for a marginal win on high-entropy input.
+                if deflate.total_out() * 5 >= raw * 4
+                    || (raw == WINDOW as u64 && deflate.total_out() > raw / 4)
+                {
+                    delta = None;
+                }
+            }
+        }
+        if raw >= WINDOW as u64 {
             count += 1;
         }
     }
-    Ok(if text {
+    Ok(if text && numeric {
+        Packing::NumericText
+    } else if text {
         Packing::Text
+    } else if let Some(distance) = delta {
+        Packing::Delta(distance)
     } else if count == windows {
-        Packing::Store
+        Packing::Store(hint)
     } else if count > 0 {
         Packing::Mixed
     } else {
@@ -84,7 +139,12 @@ pub fn packing(
         for (src, slot) in files.iter().zip(slots) {
             ctx.check()?;
             if eligible(src) {
-                *slot = sample(src, ctx, windows)?;
+                *slot = sample(
+                    src,
+                    ctx,
+                    windows,
+                    format == crate::Format::Seven && level == Level::Balanced,
+                )?;
             }
         }
         Ok(())

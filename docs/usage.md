@@ -79,4 +79,4 @@ If macOS asks for access to Desktop, Documents or Downloads, respond to the syst
 - The 7z reader limits header and decoder memory to 512 MiB each. Zstd and Brotli filters inside 7z are disabled. Standalone ZST files are supported.
 - The XAR table of contents limit is 128 MiB. Archives are limited to one million paths and 128 MiB of combined names.
 
-Choose **RZip → Licenses and Source Code…** to find third-party notices and the [CAB rebuild guide](CAB.md).
+Choose **RZip → Licenses and Source Code…** to find third-party notices and the [CAB and Bzip2 rebuild guide](CAB.md).

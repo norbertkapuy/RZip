@@ -247,3 +247,157 @@ interop!(tar_gz, gz, TarGz, Gz, "gzip");
 interop!(tar_bz2, bz2, TarBz2, Bz2, "bzip2");
 interop!(tar_xz, xz, TarXz, Xz, "xz");
 interop!(tar_zst, zst, TarZst, Zst, "zstd");
+
+// Cross the parallel thresholds, a full gzip batch and a partial final block.
+// Use different bytes in each block so transposed chunks cannot pass.
+fn large_stream(format: Format, tool: &str, level: zipbase::Level) -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let mut state = 0x1534_fed2_u32;
+    let mut data = vec![0; (9 << 20) + 513];
+    for bytes in data.chunks_mut(4) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        bytes.copy_from_slice(&state.to_le_bytes()[..bytes.len()]);
+    }
+    let name = "nagy-árvíz.bin";
+    fs::write(root.join(name), &data)?;
+    let path = root.join(format!("{name}.{}", format.extension()));
+    let mut opts = Options::new(format);
+    opts.level = level;
+    let ctx = Context::default();
+    tarformat::create(&path, &[source(root, name)?], &opts, &ctx)?;
+    assert_eq!(ctx.bytes(), data.len() as u64);
+    let plain = reference(tool, &["-dc"], root, Some(&path))?;
+    if format.single() {
+        assert!(plain == data);
+    } else {
+        let tar = root.join("reference.tar");
+        fs::write(&tar, plain)?;
+        assert!(reference("bsdtar", &["-xOf", "-"], root, Some(&tar))? == data);
+    }
+    // A standalone listing drops the consumer without draining the stream.
+    assert_eq!(read(&path, None, None)?[0].name, name);
+    let out = root.join("roundtrip");
+    read(&path, Some(&out), None)?;
+    assert!(fs::read(out.join(name))? == data);
+
+    let mut archive = fs::read(&path)?;
+    // A Bzip2 stream may end in up to seven padding bits. Damage a
+    // checksum byte instead of a padding bit.
+    let offset = if matches!(format, Format::Bz2 | Format::TarBz2) {
+        2
+    } else {
+        1
+    };
+    let at = archive.len() - offset;
+    archive[at] ^= 1;
+    fs::write(&path, archive)?;
+    assert!(read(&path, Some(&root.join("bad")), None).is_err());
+    Ok(())
+}
+
+#[test]
+fn large_gzip_members() -> Result<()> {
+    large_stream(Format::Gz, "gzip", zipbase::Level::Balanced)?;
+    large_stream(Format::TarGz, "gzip", zipbase::Level::Fast)
+}
+
+#[test]
+fn large_zstd_frames() -> Result<()> {
+    large_stream(Format::Zst, "zstd", zipbase::Level::Fast)?;
+    large_stream(Format::TarZst, "zstd", zipbase::Level::Balanced)
+}
+
+#[test]
+fn zstd_preserves_repeated_history() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let mut block = Vec::new();
+    for i in 0..262144_u32 {
+        block.extend_from_slice(&i.wrapping_mul(2654435761).to_le_bytes());
+    }
+    let data = block.repeat(35);
+    fs::write(root.join("repeat"), &data)?;
+    let path = root.join("repeat.zst");
+    tarformat::create(
+        &path,
+        &[source(root, "repeat")?],
+        &Options::new(Format::Zst),
+        &Context::default(),
+    )?;
+    assert!(path.metadata()?.len() < (2 << 20));
+    assert!(reference("zstd", &["-dc"], root, Some(&path))? == data);
+    Ok(())
+}
+
+#[test]
+fn large_xz_blocks() -> Result<()> {
+    large_stream(Format::Xz, "xz", zipbase::Level::Balanced)?;
+    large_stream(Format::TarXz, "xz", zipbase::Level::Fast)
+}
+
+#[test]
+fn large_bzip2_blocks() -> Result<()> {
+    large_stream(Format::Bz2, "bzip2", zipbase::Level::Fast)?;
+    large_stream(Format::TarBz2, "bzip2", zipbase::Level::Balanced)
+}
+
+#[test]
+fn xz_checks_and_concatenated_streams() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let data = payload();
+    let original = root.join("original");
+    fs::write(&original, &data)?;
+    let path = root.join("sample.xz");
+    let mut streams = Vec::new();
+    for check in ["crc32", "crc64", "sha256"] {
+        let member = reference(
+            "xz",
+            &["-c", "--block-size=64KiB", &format!("--check={check}")],
+            root,
+            Some(&original),
+        )?;
+        streams.extend(member);
+        streams.extend([0; 4]);
+    }
+    fs::write(&path, &streams)?;
+    let out = root.join("out");
+    read(&path, Some(&out), None)?;
+    assert!(fs::read(out.join("sample"))? == data.repeat(3));
+    // Reject a damaged body in the last stream with an otherwise valid index.
+    let last = streams
+        .windows(6)
+        .rposition(|v| v == b"\xfd7zXZ\0")
+        .unwrap();
+    streams[last + 32] ^= 1;
+    fs::write(&path, streams)?;
+    assert!(read(&path, Some(&root.join("bad")), None).is_err());
+    Ok(())
+}
+
+#[test]
+fn strong_xz_and_bzip2_roundtrip() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let data = payload();
+    fs::write(root.join("source"), &data)?;
+    for (fmt, tool) in [(Format::Xz, "xz"), (Format::Bz2, "bzip2")] {
+        let mut opts = Options::new(fmt);
+        opts.level = zipbase::Level::Strong;
+        let archive = root.join(format!("source.{}", fmt.extension()));
+        tarformat::create(
+            &archive,
+            &[source(root, "source")?],
+            &opts,
+            &Context::default(),
+        )?;
+        assert!(reference(tool, &["-dc"], root, Some(&archive))? == data);
+        let out = root.join(tool);
+        read(&archive, Some(&out), None)?;
+        assert!(fs::read(out.join("source"))? == data);
+    }
+    Ok(())
+}

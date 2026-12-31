@@ -39,8 +39,8 @@ pub unsafe fn licences() {
             "RZip – Licencek és forráskód",
         ),
         tr(
-            "© 2026 Norbert Kapuy · Apache 2.0\n\nRZip uses ms-compress under GNU LGPL 2.1 to extract CAB files. LZX © 2012–2016 Eric Biggers. Quantum © 2003–2023 Stuart Caie, Matthew Russotto and © 1999–2026 Igor Pavlov.\n\nTo modify the CAB library, download the matching relink archive from RZip Releases.",
-            "© 2026 Norbert Kapuy · Apache 2.0\n\nA CAB-fájlok kibontásához az RZip az ms-compress könyvtárat használja a GNU LGPL 2.1 feltételei szerint. LZX © 2012–2016 Eric Biggers. Quantum © 2003–2023 Stuart Caie, Matthew Russotto és © 1999–2026 Igor Pavlov.\n\nA CAB-könyvtár módosításához töltsd le a kiadáshoz tartozó újralinkelési csomagot.",
+            "© 2026 Norbert Kapuy · Apache 2.0\n\nRZip uses ms-compress under GNU LGPL 2.1 to extract CAB files. LZX © 2012–2016 Eric Biggers. Quantum © 2003–2023 Stuart Caie, Matthew Russotto and © 1999–2026 Igor Pavlov.\n\nRZip uses bzip2-turbo for Bzip2 compression and extraction (LGPL 2.1 or later, MIT adapters).\n\nTo modify either library, download the matching relink archive from RZip Releases.",
+            "© 2026 Norbert Kapuy · Apache 2.0\n\nA CAB-fájlok kibontásához az RZip az ms-compress könyvtárat használja a GNU LGPL 2.1 feltételei szerint. LZX © 2012–2016 Eric Biggers. Quantum © 2003–2023 Stuart Caie, Matthew Russotto és © 1999–2026 Igor Pavlov.\n\nA Bzip2-tömörítést és -kibontást a bzip2-turbo végzi (LGPL 2.1 vagy újabb, MIT-licencű adapterek).\n\nA könyvtárak módosításához töltsd le a kiadáshoz tartozó újralinkelési csomagot.",
         ),
         &[
             tr("Show Licenses", "Licencek a Finderben"),

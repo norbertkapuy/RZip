@@ -1,5 +1,6 @@
-//! ZIP and ZIP64. DEFLATE, AES and legacy ZipCrypto reading are delegated to
-//! zip-rs. The volume layer changes record locations, never the payload.
+//! ZIP and ZIP64. zip-rs owns headers, encryption and the streaming writer.
+//! The volume layer changes record locations, never the payload.
+mod deflate;
 mod inflate;
 mod volumes;
 
@@ -8,7 +9,7 @@ use rayon::prelude::*;
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Seek, Write};
 use std::path::Path;
-use zip::write::{PreparedZipFile, SimpleFileOptions, ZipFileBuilder};
+use zip::write::SimpleFileOptions;
 use zip::{AesMode, CompressionMethod, ZipArchive, ZipWriter};
 use zipbase::{Context, Level, Options, Sink, Source};
 
@@ -38,11 +39,13 @@ fn file_options(item: &Source, level: Level) -> SimpleFileOptions {
         .large_file(item.size >= u32::MAX as u64 - 16 * 1024 * 1024)
 }
 
-fn copy_source(s: &Source, out: &mut impl Write, ctx: &Context) -> Result<()> {
+fn source_file(s: &Source, ctx: &Context) -> Result<File> {
     ctx.check()?;
-    let mut input = open_regular(&s.path)
-        .with_context(|| format!("Nem olvasható a fájl: {}", s.name))?
-        .take(s.size.saturating_add(1));
+    open_regular(&s.path).with_context(|| format!("Nem olvasható a fájl: {}", s.name))
+}
+
+fn copy_source(s: &Source, file: File, out: &mut impl Write, ctx: &Context) -> Result<()> {
+    let mut input = file.take(s.size.saturating_add(1));
     let n = ctx.copy(&mut input, out)?;
     ensure!(
         n == s.size,
@@ -79,8 +82,14 @@ fn write_zip(out: &File, mut items: &[Source], opts: &Options, ctx: &Context) ->
         let mut bytes = 0;
         let mut count = 0;
         if opts.password.is_none() {
+            // Reserve room for the second buffer used during whole-member encoding.
+            let budget = if opts.level == Level::Fast {
+                48 << 20
+            } else {
+                32 << 20
+            };
             for s in items.iter().take(512) {
-                if s.is_dir || s.size > 8 << 20 || bytes + s.size > 48 << 20 {
+                if s.is_dir || s.size > 8 << 20 || bytes + s.size > budget {
                     break;
                 }
                 bytes += s.size;
@@ -93,19 +102,21 @@ fn write_zip(out: &File, mut items: &[Source], opts: &Options, ctx: &Context) ->
             let group = pool.install(|| {
                 items[..count]
                     .par_iter()
-                    .map(|s| -> Result<PreparedZipFile> {
-                        let mut builder =
-                            ZipFileBuilder::new(&s.name, file_options(s, opts.level))?;
-                        copy_source(s, &mut builder, ctx)?;
-                        Ok(builder.finish()?)
-                    })
+                    .map_init(|| None, |enc, s| deflate::prepare(s, opts.level, ctx, enc))
                     .collect::<Result<Vec<_>>>()
             })?;
-            for prepared in group {
+            for (s, prepared) in items.iter().zip(group) {
                 ctx.check()?;
-                zip.add_prepared_file(prepared)?;
+                prepared.append(&mut zip, &s.name)?;
             }
             items = &items[count..];
+            continue;
+        }
+        let file = source_file(item, ctx)?;
+        if opts.password.is_none() && deflate::selected(item, opts.level, &file)? {
+            deflate::encode(item, opts.level, file, ctx, &mut None)?
+                .append(&mut zip, &item.name)?;
+            items = &items[1..];
             continue;
         }
         let options = file_options(item, opts.level);
@@ -117,7 +128,7 @@ fn write_zip(out: &File, mut items: &[Source], opts: &Options, ctx: &Context) ->
         } else {
             zip.start_file(&item.name, options)?;
         }
-        copy_source(item, &mut zip, ctx)?;
+        copy_source(item, file, &mut zip, ctx)?;
         items = &items[1..];
     }
     zip.finish()?.flush()?;
@@ -179,7 +190,7 @@ fn unpack(
         let encrypted = meta.encrypted();
         if !encrypted
             && meta.compression() == CompressionMethod::Deflated
-            && meta.size() >= 64 * 1024
+            && meta.size() >= 16 * 1024
         {
             let crc = meta.crc32();
             let size = meta.size();

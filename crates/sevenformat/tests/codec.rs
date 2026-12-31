@@ -412,3 +412,99 @@ fn mixed_solid_crc_and_partial_extraction() -> Result<()> {
     assert!(run(&path, None, Some(&root.join("bad")), None).is_err());
     Ok(())
 }
+
+#[test]
+fn shared_hint_is_never_proof_of_equality() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut files = fixture(root)?;
+    let original = noisy_bytes((1 << 20) + 381);
+    let mut changed = original.clone();
+    changed[65519] ^= 1;
+    changed[65520] ^= 1;
+    *changed.last_mut().unwrap() ^= 1;
+    let mut unrelated = noisy_bytes(original.len());
+    for x in &mut unrelated {
+        *x ^= 0xa5;
+    }
+    let hint = (original.len() - 16384) / 2;
+    unrelated[hint..hint + 8].copy_from_slice(&original[hint..hint + 8]);
+    for (s, data) in files[1..3].iter_mut().zip([&original, &changed]) {
+        fs::write(&s.path, data)?;
+        s.size = data.len() as u64;
+    }
+    for (name, data) in [("third", &changed), ("collision", &unrelated)] {
+        let path = root.join(name);
+        fs::write(&path, data)?;
+        files.push(Source {
+            name: name.into(),
+            path,
+            size: data.len() as u64,
+            is_dir: false,
+        });
+    }
+    let path = root.join("copies.7z");
+    let ctx = Context::default();
+    create(&path, &files, &Options::new(Format::Seven), &ctx)?;
+    assert_eq!(ctx.bytes(), 4 * original.len() as u64);
+    assert!(path.metadata()?.len() < 3 << 20);
+    let all = root.join("all");
+    run(&path, None, Some(&all), None)?;
+    check_output(&all, &files)?;
+    let selected = root.join("only");
+    run(&path, None, Some(&selected), Some("third"))?;
+    assert_eq!(fs::read(selected.join("third"))?, changed);
+    assert!(!selected.join("Adatok/a.bin").exists());
+    let mut bytes = fs::read(&path)?;
+    bytes[1000] ^= 1;
+    fs::write(&path, bytes)?;
+    assert!(run(&path, None, Some(&root.join("broken")), None).is_err());
+    Ok(())
+}
+
+#[test]
+fn delta_is_per_block_and_preserves_encryption() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let mut files = fixture(root)?;
+    let data: Vec<_> = (0..1024)
+        .flat_map(|y| {
+            (0..1024).flat_map(move |x| [(x + y) as u8, (x + 3 * y) as u8, (x * y / 512) as u8])
+        })
+        .collect();
+    fs::write(&files[1].path, &data)?;
+    files[1].size = data.len() as u64;
+    for protected in [false, true] {
+        let mut opts = Options::new(Format::Seven);
+        if protected {
+            opts.password = Some("delta-test".into());
+            opts.volume = Some(16384);
+        }
+        let base = root.join(format!("delta-{protected}.7z"));
+        create(&base, &files, &opts, &Context::default())?;
+        let path = if protected {
+            base.with_extension("7z.001")
+        } else {
+            base
+        };
+        if protected {
+            assert!(run(&path, None, None, None).is_err());
+            assert!(run(&path, Some("wrong"), None, None).is_err());
+        } else {
+            let archive =
+                sevenz_rust2::Archive::read(&mut fs::File::open(&path)?, &Default::default())?;
+            assert_eq!(archive.blocks.len(), 2);
+            assert!(
+                archive
+                    .blocks
+                    .iter()
+                    .any(|b| b.coders.iter().any(|c| c.encoder_method_id() == [3]))
+            );
+            assert!(path.metadata()?.len() < 256 << 10);
+        }
+        let out = root.join(format!("extracted-{protected}"));
+        run(&path, opts.password.as_deref(), Some(&out), None)?;
+        check_output(&out, &files)?;
+    }
+    Ok(())
+}

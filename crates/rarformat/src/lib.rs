@@ -1,5 +1,7 @@
 //! Built-in RAR codec. The library never extracts to a destination path:
 //! every member passes through the same staged output policy as ZIP and 7z.
+mod empty;
+mod solid;
 use anyhow::{Context as _, Result, bail, ensure};
 use rar_rs::{
     ArchiveReader, ArchiveVersion, ArchiveWriter, CompressionLevel, EntryKind, EntryWriteOptions,
@@ -127,12 +129,17 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     let mut batch = Vec::with_capacity(sources.len());
     let mut total = 0u64;
     let plan = packing(sources, opts.level, ctx, opts.format)?;
-    // Only skip multimedia and x86 trial encodings when every non-stored
-    // payload looks like plain text. Unknown and Strong inputs keep Auto.
+    // The existing text-only profile skips multimedia and x86 trials.
+    // Solid runs also skip these filters to keep the shared history intact.
     let text_only = sources.iter().zip(&plan).all(|(src, kind)| {
-        src.is_dir || src.size == 0 || matches!(kind, Packing::Text | Packing::Store)
+        src.is_dir || src.size == 0 || matches!(kind, Packing::Text | Packing::Store(_))
     });
-    for (src, kind) in sources.iter().zip(plan) {
+    let order = solid::order(sources, &plan, opts, ctx)?;
+    let solid = order.is_some();
+    for i in 0..sources.len() {
+        let index = order.as_ref().map_or(i, |indices| indices[i]);
+        let src = &sources[index];
+        let kind = plan[index];
         ctx.check()?;
         let meta = fs::symlink_metadata(&src.path)
             .with_context(|| format!("Nem olvasható a forrás: {}", src.name))?;
@@ -149,8 +156,10 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
             total = total.checked_add(src.size).context("Túl nagy bemenet.")?;
             // STORE only changes compression. Encryption and volume settings
             // still apply to the entire batch, including these members.
-            let options = if kind == Packing::Store {
+            let options = if (solid && src.size == 0) || matches!(kind, Packing::Store(_)) {
                 entry_options.compression_level(CompressionLevel::STORE)
+            } else if solid {
+                entry_options.compression_level(CompressionLevel::FAST)
             } else {
                 entry_options
             };
@@ -172,7 +181,12 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
                 last = done;
             }
         });
-    if text_only {
+    if solid {
+        settings = settings
+            .solid_mode(rar_rs::SolidMode::Continuous)
+            .dictionary_size(rar_rs::DictionarySize::from_rar5_log(6).map_err(local_error)?);
+    }
+    if text_only || solid {
         settings = settings.filters(rar_rs::FilterOptions {
             delta: rar_rs::FilterMode::Disabled,
             x86: rar_rs::FilterMode::Disabled,
@@ -197,6 +211,12 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     writer.add_batch(&batch).map_err(local_error)?;
     ctx.check()?;
     let report = writer.finish().map_err(local_error)?;
+    if opts.password.is_none() && opts.volume.is_none() {
+        let empty = sources.iter().filter(|s| !s.is_dir && s.size == 0).count();
+        if empty != 0 {
+            empty::normalize(report.primary_path(), empty, ctx)?;
+        }
+    }
     // Do not publish a large set that this app could not read back. Only
     // entries close to the packed limit (including padding) need this pass.
     if sources.iter().any(|s| s.size >= PACKED_BUDGET - 16) {

@@ -9,3 +9,4 @@ tempfile.workspace = true
 zipbase.workspace = true
 rar-rs = { version = "=0.25.0", features = ["parallel"] }
 crc32fast = "1"
+libc = "0.2"

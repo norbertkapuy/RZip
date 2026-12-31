@@ -1,6 +1,6 @@
 //! Test harness only. Package the desktop executable, never this example.
 use anyhow::{Context as _, Result, bail, ensure};
-use engine::{Context, Format, Options, Split, create, extract};
+use engine::{Context, Options, Split, create, extract};
 use std::io::{self, Read};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -9,7 +9,7 @@ fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let [action, input, out, protected, limit] = args.as_slice() else {
         bail!(
-            "meres <create|extract|cancel> <bemenet> <kimenet> <plain|protected> <kötetméret bájtban, 0 = nincs>"
+            "meres <create|strong|extract|cancel> <bemenet> <kimenet> <plain|protected> <kötetméret bájtban, 0 = nincs>"
         );
     };
     let ctx = Context::default();
@@ -30,14 +30,11 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let kind = engine::detect(out).context("Ismeretlen kimeneti formátum.")?;
-    ensure!(
-        matches!(
-            kind,
-            Format::Zip | Format::Seven | Format::Tar | Format::TarGz | Format::Rar
-        ),
-        "ZIP, 7z, TAR, TAR.GZ vagy RAR szükséges."
-    );
+    ensure!(kind.writable(), "A formátum csak olvasásra használható.");
     let mut opts = Options::new(kind);
+    if action == "strong" {
+        opts.level = engine::Level::Strong;
+    }
     opts.password = password.map(str::to_owned);
     let split = match limit.parse::<u64>()? {
         0 => Split::None,
@@ -45,7 +42,7 @@ fn main() -> Result<()> {
     };
     let inputs = [input.to_owned()];
     match action.as_str() {
-        "create" => {
+        "create" | "strong" => {
             create(&inputs, out, &opts, split, &ctx)?;
         }
         "cancel" => {

@@ -13,7 +13,12 @@ and Igor Pavlov (1999–2026). See the complete notices and copyright
 statements in licences/THIRD_PARTY.txt and the full license text in
 licences/ms-compress/src/LICENSE-LGPL-2.1 (under docs/ in the repository).
 
+Bzip2 compression and extraction use statically linked bzip2-turbo 0.2.5.
+The codec derives from 7-Zip by Igor Pavlov and is licensed under GNU
+LGPL version 2.1 or later. Compatibility adapters retain their MIT license.
+See licences/bzip2-turbo for COPYING and the accompanying notices.
+
 You may modify the work for your own use and reverse engineer it for
-debugging those modifications. Obtain the matching CAB relink archive alongside
+debugging those modifications. Obtain the matching CAB and Bzip2 relink archive alongside
 the application and follow CAB.md (docs/CAB.md in the repository) to
-modify the library and relink a local copy. No signing key is needed.
+modify the libraries and relink a local copy. No signing key is needed.

@@ -1,6 +1,6 @@
-# A RZip 0.1.5 beépített RAR-kezelésének ellenőrzése
+# Az RZip beépített RAR-kezelésének ellenőrzése
 
-A helyi `rarformat` modul 8 ellenőrzése sikerült, a 3 külön aktiválható próba is lefutott. A teszt a Rust-modult vizsgálta a közös `zipbase` fájlkezeléssel. A grafikus felület, a teljes alkalmazáscsomag és a Windows alatti WinRAR ellenőrzése külön feladat.
+A 2026. december 31-i helyi fejlesztői változat `rarformat` moduljának 11 ellenőrzése sikerült, a 4 külön aktiválható próba is lefutott. A [ZIP és RAR mérések](../v0.1.6/README.md) tartalmazzák az új tömörítés eredményeit. A teszt a Rust-modult vizsgálta a közös `zipbase` fájlkezeléssel. A grafikus felület, a teljes alkalmazáscsomag és a Windows alatti WinRAR ellenőrzése külön feladat.
 
 | Vizsgálat | Eredmény |
 | --- | --- |
@@ -9,7 +9,9 @@ A helyi `rarformat` modul 8 ellenőrzése sikerült, a 3 külön aktiválható p
 | Független bemenet | A Junrar gyűjtemény 9 archívumát összesen 11 fájl alkotja. A 28 kibontott bejegyzés egyezett a hivatalos 7-Zip kimenetével. A próbák között RAR4, RAR5, közös blokkban tömörített, jelszavas, rejtett fájlneves és többkötetes fájlok is szerepelnek. |
 | Hibakezelés | Sikeres ellenőrzés hiányzó középső vagy utolsó kötettel, sérült adatrésszel, elutasított hivatkozással, megszakítással, hibás jelszóval és ütköző kimeneti névvel. |
 | Egyetlen fájl kiválasztása | A teljes sorozat utolsó részéről indítva is csak a kijelölt fájl került a célmappába. |
-| Nagy, tömörítetlen RAR5-bejegyzés | Az ismert tartalmú 128 MiB-os próba mérete és CRC-je egyezett. A különálló tesztfolyamat legnagyobb rezidens memóriaigénye egy mérésben 4 931 584 bájt volt. |
+| Közös szótár | A szövegek és külön tárolt fájlok teljes és kijelölt kibontása egyezett. A módosított tömörített adatot az olvasó elutasította. A hasonló bináris változatoknál a Balanced külön tárolt, a Strong közös szótárt használt. |
+| Üres fájlok | A macOS bsdtar és a RAR-képes 7zz is helyesen olvasta az üres fájlokat és mappákat tartalmazó normál és közös szótáras RAR5-mintát. Az üres fájl adatméretét a jelszó nélküli, egykötetes kimeneten az író külön jelzi. |
+| Nagy, tömörítetlen RAR5-bejegyzés | Az ismert tartalmú 128 MiB-os próba mérete és CRC-je egyezett. A különálló tesztfolyamat legnagyobb rezidens memóriaigénye egy mérésben 4 997 120 bájt volt. |
 
 ## Hatókör és korlátok
 

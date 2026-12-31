@@ -36,7 +36,7 @@ NATIVE = {
 }
 CODECS = {
     "rar-rs", "hivepack", "ms-cabinet", "ms-compress", "sevenz-rust2", "sevenz-turbo", "lzma-turbo", "crc-turbo",
-    "bzip2", "libbz2-rs-sys", "zip", "sirocco", "zlib-rs", "flate2", "miniz_oxide",
+    "bzip2", "bzip2-turbo", "libbz2-rs-sys", "zip", "sirocco", "zflate", "zlib-rs", "flate2", "miniz_oxide",
     "deflate64", "tar", "zstandard", "lzma-rust2", "ppmd-rust", "lz4_flex",
 }
 NOTICE = re.compile(r"(?:licen[cs]e|copying|notice|copyright|third_party_licenses)(?:$|[._-])", re.I)
@@ -188,7 +188,7 @@ def render(packages, links):
             raise SystemExit(f"A licencszöveg vagy a licencmező nem található: {name} {version}")
         for source, data in items:
             groups[data].append(f"{name} {version} — {source}")
-            if name in {"rar-rs", "ms-compress", "ms-cabinet"}:
+            if name in {"rar-rs", "ms-compress", "ms-cabinet", "bzip2-turbo"}:
                 outputs["licences/" + name + "/" + source] = data
         code = f"https://docs.rs/crate/{name}/{version}/source/"
         rows[pkg["runtime"]].append(f"| [{name}]({code}) | {version} | `{pkg['license']}` |")
@@ -218,12 +218,13 @@ Az [eredeti szövegek és forrásmegjelölések](licences/THIRD_PARTY.txt) azono
 
 - **RAR.** A `rar-rs` saját kódjának licence BSD-2-Clause. Az [eredetnyilatkozat](licences/rar-rs/NOTICE) szerint a szerzők nem vettek át kódot a RARLAB UnRAR-megvalósításából. A [külső kódrészek jegyzéke](licences/rar-rs/THIRD_PARTY_LICENSES.md) a rars projektből átvett részeknél külön Apache-2.0 feltételeket rögzít. A rars eredeti szerzőjének [beszámolója](https://bitplane.net/log/2026/05/rars/) és a [RARLAB licencének 10. pontja](https://www.rarlab.com/license.htm) miatt az eredetre vonatkozó kérdést a csomag metaadata önmagában nem dönti el. Az RZiphez nem csomagolunk RARLAB-programot.
 - **ISO, CPIO, XAR.** A hivepack csomagszintű licencmezője az opcionális UnRAR modult is felsorolja. A [modulonkénti leírás](https://docs.rs/crate/hivepack/{next(p['version'] for p in packages if p['name']=='hivepack')}/source/LICENSE.md) külön kezeli a részeket. A vizsgált fordításban a `hivepack/rar` funkció ki van kapcsolva.
+- **Bzip2.** A bzip2-turbo 0.2.5 kódolója és dekódolója [LGPL-2.1-or-later](licences/bzip2-turbo/COPYING) licencű. A csomag tartalmazza a [7-Zip forrásmegjelölését](licences/bzip2-turbo/LICENSE-7ZIP) és az [adapterek MIT-licencét](licences/bzip2-turbo/LICENSE-BZIP2-MIT). A könyvtár a [helyi újralinkelési útmutató](CAB.md) alapján cserélhető.
 - **CAB.** Az [ms-cabinet](licences/ms-cabinet/LICENSE) saját kódja MIT-licencű. Az ms-compress Rustban megvalósított [LZX-dekóderére](licences/ms-compress/src/LZX-NOTICE.md) az LGPL-2.1-or-later, [Quantum-dekóderére](licences/ms-compress/src/QUANTUM-NOTICE.md) az LGPL-2.1-only vonatkozik. A [GNU LGPL 2.1](licences/ms-compress/src/LICENSE-LGPL-2.1) 5–6. szakaszához kapcsolódó [forráscsomag és újralinkelési útmutató](CAB.md) a kiadással együtt biztosítandó.
 - **macOS.** Az [objc2 licencjegyzete](licences/upstream/objc2-LICENSE.md) az Apple SDK használatára is kitér. A platform rendszerkönyvtárai, az Xcode és a Rust eszközlánc külön állnak a Cargo-csomagok jegyzékétől.
 
 ## Rustban megvalósított archívumkezelés
 
-A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. A 7z gyorsításához használt `lzma-turbo` Rust-kódja az `asm` funkcióval architektúrafüggő assembly rutinokat is tartalmaz. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
+A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. A 7z és az XZ gyorsításához használt `lzma-turbo` Rust-kódja az `asm` funkcióval architektúrafüggő assembly rutinokat is tartalmaz. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
 
 | Csomag | Engedélyezett funkciók |
 | --- | --- |

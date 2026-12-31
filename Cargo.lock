@@ -350,7 +350,7 @@ checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
 
 [[package]]
 name = "desktop"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "engine",
@@ -414,7 +414,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "engine"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "extraformat",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "extraformat"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "hivepack",
@@ -729,9 +729,6 @@ name = "lzma-rust2"
 version = "0.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20067898f0c218545f6e00c366a15d9e266ef4214de13dd68923f4d57a62ce9f"
-dependencies = [
- "sha2",
-]
 
 [[package]]
 name = "lzma-turbo"
@@ -740,6 +737,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ffe334717cf722cea1c7ac2365e047d3db6af0f9f2819692232538715bd646e"
 dependencies = [
  "crc-turbo",
+ "sha2",
 ]
 
 [[package]]
@@ -1043,10 +1041,11 @@ dependencies = [
 
 [[package]]
 name = "rarformat"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "crc32fast",
+ "libc",
  "rar-rs",
  "tempfile",
  "zipbase",
@@ -1150,7 +1149,7 @@ dependencies = [
 
 [[package]]
 name = "sevenformat"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "crc32fast",
@@ -1331,12 +1330,14 @@ dependencies = [
 
 [[package]]
 name = "tarformat"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
- "bzip2",
+ "bzip2-turbo",
  "flate2",
- "lzma-rust2 0.27.0",
+ "lzma-turbo",
+ "rayon",
+ "sirocco",
  "tar",
  "tempfile",
  "zipbase",
@@ -1608,6 +1609,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "zflate"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7bc2d23631af6fbddb95e69afc97ce3326647f7cf85bfd485b860cd1b2f6e335"
+
+[[package]]
 name = "zip"
 version = "9.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1637,7 +1644,7 @@ dependencies = [
 
 [[package]]
 name = "zipbase"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "flate2",
@@ -1650,7 +1657,7 @@ dependencies = [
 
 [[package]]
 name = "zipformat"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "crc32fast",
@@ -1658,6 +1665,7 @@ dependencies = [
  "rayon",
  "sirocco",
  "tempfile",
+ "zflate",
  "zip",
  "zipbase",
 ]

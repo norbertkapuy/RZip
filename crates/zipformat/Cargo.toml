@@ -12,3 +12,4 @@ rayon = "1"
 libc = "0.2"
 sirocco = "=0.4.3"
 crc32fast = "1.5"
+zflate = { version = "=1.2.0", default-features = false }

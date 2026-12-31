@@ -11,7 +11,7 @@
   <key>CFBundleLocalizations</key><array><string>en</string><string>hu</string></array>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.5</string>
+  <key>CFBundleShortVersionString</key><string>0.1.6</string>
   <key>SUFeedURL</key><string>https://raw.githubusercontent.com/norbertkapuy/RZip/main/appcast.xml</string>
   <key>SUPublicEDKey</key><string>cHafmyhYo0VUQmA9s97q8PQsry3Gf4id6KcyDxTypg0=</string>
   <key>SURequireSignedFeed</key><true/>
@@ -19,7 +19,7 @@
   <key>SUEnableAutomaticChecks</key><false/>
   <key>SUAutomaticallyUpdate</key><false/>
   <key>SUScheduledCheckInterval</key><integer>86400</integer>
-  <key>CFBundleVersion</key><string>7</string>
+  <key>CFBundleVersion</key><string>8</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>

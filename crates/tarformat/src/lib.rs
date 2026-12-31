@@ -1,8 +1,10 @@
 //! Streaming TAR and standalone compression. All extracted bytes go through Sink.
+mod parallel;
+mod reader;
 use anyhow::{Context as _, Result, bail, ensure};
-use bzip2::{bufread::MultiBzDecoder, write::BzEncoder};
+use bzip2_turbo::{Decoder as BzDecoder, Encoder as BzEncoder, EncoderOptions as BzOptions};
 use flate2::{GzBuilder, bufread::MultiGzDecoder};
-use lzma_rust2::{XzOptions, XzReader, XzWriter, XzWriterMt};
+use lzma_turbo::{LzmaEncProps, MatchFinderKind, XzOptions, XzParallelReader, XzWriter};
 use std::cell::Cell;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, BufWriter, Cursor, Read, Write};
@@ -121,6 +123,10 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
             write_tar(out, sources, ctx)
         }
     };
+    let bytes = sources
+        .iter()
+        .fold(0u64, |n, source| n.saturating_add(source.size));
+    let parallel = opts.level != Level::Strong && ctx.threads() > 1;
     let level = match opts.level {
         Level::Fast => 1,
         Level::Balanced => 6,
@@ -130,8 +136,7 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
     match opts.format {
         Format::Tar => encode(target.get_mut())?,
         Format::Gz | Format::TarGz => {
-            let mut gz = GzBuilder::new();
-            if opts.format == Format::Gz {
+            let name = if opts.format == Format::Gz {
                 let name = Path::new(&sources[0].name)
                     .file_name()
                     .context("Hiányzó fájlnév.")?;
@@ -139,44 +144,67 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
                     !name.as_encoded_bytes().contains(&0),
                     "Érvénytelen fájlnév."
                 );
-                gz = gz.filename(name.as_encoded_bytes());
+                Some(name.as_encoded_bytes())
+            } else {
+                None
+            };
+            if parallel && bytes >= 2 << 20 {
+                let codec = parallel::Codec::Gzip(name, sirocco::deflate::Level::new(level as u8));
+                parallel::write(&mut target, ctx, bytes, codec, encode)?;
+            } else {
+                let mut gz = GzBuilder::new();
+                if let Some(name) = name {
+                    gz = gz.filename(name);
+                }
+                let mut writer = gz.write(&mut target, flate2::Compression::new(level));
+                encode(&mut writer)?;
+                writer.finish()?;
             }
-            let mut writer = gz.write(&mut target, flate2::Compression::new(level));
-            encode(&mut writer)?;
-            writer.finish()?;
         }
         Format::Bz2 | Format::TarBz2 => {
-            let mut writer = BzEncoder::new(&mut target, bzip2::Compression::new(level));
+            let options = BzOptions {
+                level,
+                threads: ctx.threads().min(8),
+                block_size: Some(level * 100_000),
+                passes: Some(1),
+            };
+            let mut writer = BzEncoder::new(&mut target, options);
             encode(&mut writer)?;
             writer.finish()?;
         }
         Format::Xz | Format::TarXz => {
-            let mut options = XzOptions::with_preset(level);
-            let bytes = sources
-                .iter()
-                .fold(0u64, |n, source| n.saturating_add(source.size));
-            // Avoid a dictionary larger than the useful input on small jobs.
-            let useful = bytes.clamp(64 << 10, 64 << 20).next_power_of_two() as u32;
-            options.lzma_options.dict_size = options.lzma_options.dict_size.min(useful);
-            // A worker can take several times its dictionary size. Cap the
-            // number of in-flight buffers, especially at the highest preset.
-            let (block_size, cap) = match opts.level {
-                Level::Fast => (4 << 20, 6),
-                Level::Balanced => (16 << 20, 4),
+            // Keep a full dictionary on compressible input. For large flat
+            // inputs independent blocks use more cores with little size cost.
+            let mut props = LzmaEncProps::xz_preset(level, false)?;
+            let (block, cap) = match opts.level {
+                Level::Fast => (2 << 20, 8),
+                Level::Balanced => {
+                    let flat = if bytes >= 8 << 20 && sources.len() <= 128 {
+                        zipbase::probe::packing(sources, opts.level, ctx, opts.format)?
+                            .iter()
+                            .zip(sources)
+                            .all(|(mode, src)| {
+                                src.is_dir || matches!(mode, zipbase::probe::Packing::Store(_))
+                            })
+                    } else {
+                        false
+                    };
+                    props = props
+                        .with_match_finder(MatchFinderKind::Hc4)
+                        .with_match_cycles(8)
+                        .with_lclppb(3, 0, 0);
+                    if flat { (4 << 20, 6) } else { (16 << 20, 4) }
+                }
                 Level::Strong => (64 << 20, 2),
             };
-            let workers = ctx.threads().min(cap).min((bytes / block_size) as usize);
-            if workers > 1 {
-                options.set_block_size(std::num::NonZeroU64::new(block_size));
-                let mut writer = XzWriterMt::new(&mut target, options, workers as u32)?;
-                writer.set_cancellation(ctx.cancel_flag())?;
-                encode(&mut writer)?;
-                writer.finish()?;
-            } else {
-                let mut writer = XzWriter::new(&mut target, options)?;
-                encode(&mut writer)?;
-                writer.finish()?;
-            }
+            let props = props
+                .with_reduce_size(bytes.min(block).max(64 << 10))
+                .with_flat_chunk_skip(opts.level != Level::Strong);
+            let mut writer = XzWriter::new(&mut target, &props)?;
+            writer.set_block_size(block);
+            writer.set_threads(ctx.threads().min(cap));
+            encode(&mut writer)?;
+            writer.finish()?;
         }
         Format::Zst | Format::TarZst => {
             let options = zstandard::EncoderOptions {
@@ -189,9 +217,17 @@ pub fn create(out: &Path, sources: &[Source], opts: &Options, ctx: &Context) -> 
                 pledged_src_size: opts.format.single().then_some(sources[0].size),
                 ..Default::default()
             };
-            let mut writer = zstandard::io::Writer::with_options(&mut target, options)?;
-            encode(&mut writer)?;
-            writer.finish()?;
+            if parallel && bytes >= 8 << 20 {
+                let codec = parallel::Codec::Zstd(zstandard::EncoderOptions {
+                    pledged_src_size: None,
+                    ..options
+                });
+                parallel::write(&mut target, ctx, bytes, codec, encode)?;
+            } else {
+                let mut writer = zstandard::io::Writer::with_options(&mut target, options)?;
+                encode(&mut writer)?;
+                writer.finish()?;
+            }
         }
         _ => bail!("A kiválasztott formátum nem TAR vagy önálló tömörítés."),
     }
@@ -336,9 +372,14 @@ pub fn read(input: &Path, _password: Option<&str>, sink: &mut Sink<'_>) -> Resul
         .and_then(|s| s.to_str())
         .unwrap_or("adat")
         .to_string();
-    let mut decoder: Box<dyn Read> = match magic {
+    let threaded = match magic {
+        [0x1f, 0x8b, ..] => magic.len() == BUFFER,
+        [0x28, 0xb5, 0x2f, 0xfd, ..] => input.metadata()?.len() >= 1 << 20,
+        _ => false,
+    } && sink.context().threads() > 1;
+    let decoder: Box<dyn Read + Send> = match magic {
         [0x1f, 0x8b, ..] => {
-            let decoder = MultiGzDecoder::new(src);
+            let decoder = MultiGzDecoder::new(magic);
             if let Some(raw) = decoder.header().and_then(|h| h.filename())
                 && let Ok(original) = std::str::from_utf8(raw)
                 && !original.is_empty()
@@ -348,17 +389,35 @@ pub fn read(input: &Path, _password: Option<&str>, sink: &mut Sink<'_>) -> Resul
             {
                 name = original.to_string();
             }
-            Box::new(decoder)
+            if decoder.header().is_some() {
+                Box::new(reader::Gzip::new(src))
+            } else {
+                Box::new(MultiGzDecoder::new(src))
+            }
         }
-        [b'B', b'Z', b'h', ..] => Box::new(MultiBzDecoder::new(src)),
+        [b'B', b'Z', b'h', ..] => Box::new(BzDecoder::with_threads(
+            src,
+            sink.context().threads().min(8),
+        )),
         [0xfd, b'7', b'z', b'X', b'Z', 0x00, ..] => {
-            Box::new(XzReader::new_mem_limit(src, true, 256 * 1024))
+            let opts = XzOptions::default()
+                .with_threads(sink.context().threads().min(8))
+                .with_memory_limit(256 << 20);
+            Box::new(XzParallelReader::with_options(src, opts)?)
         }
         [0x28, 0xb5, 0x2f, 0xfd, ..] | [0x50..=0x5f, 0x2a, 0x4d, 0x18, ..] => {
             Box::new(zstandard::io::Reader::new(ZstdInput(src)))
         }
         _ => return unpack_tar(src, sink),
     };
+    if threaded {
+        reader::pipeline(decoder, |data| unpack(data, basename, name, sink))
+    } else {
+        unpack(decoder, basename, name, sink)
+    }
+}
+
+fn unpack(mut decoder: impl Read, basename: &str, name: String, sink: &mut Sink<'_>) -> Result<()> {
     // Read exactly one header where available, including on short decoder reads.
     let mut prefix = [0u8; BLOCK];
     let mut n = 0;

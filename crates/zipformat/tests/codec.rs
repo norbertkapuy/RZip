@@ -348,3 +348,106 @@ fn rejects_symlink_volume() -> Result<()> {
     assert!(read(&path, None, &mut Sink::new(&ctx, None, None)).is_err());
     Ok(())
 }
+
+#[test]
+fn adaptive_methods_metadata_and_split_crc() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let mut files = sample(root, 380_000)?;
+    let records = (0..35_000)
+        .map(|i| format!("{i:06},hely-{:04},{}\n", i % 431, i * 19))
+        .collect::<String>()
+        .into_bytes();
+    let name = "Mappa/mérések.csv";
+    let path = root.join(name);
+    fs::write(&path, &records)?;
+    files.push(Source {
+        name: name.into(),
+        path,
+        size: records.len() as u64,
+        is_dir: false,
+    });
+    let mut opts = Options::new(Format::Zip);
+    for level in [Level::Balanced, Level::Strong] {
+        opts.level = level;
+        let archive = root.join(format!("{level:?}.zip"));
+        let ctx = Context::default();
+        create(&archive, &files, &opts, &ctx)?;
+        assert_eq!(ctx.bytes(), files.iter().map(|s| s.size).sum::<u64>());
+        let mut reader = zip::ZipArchive::new(File::open(&archive)?)?;
+        assert_eq!(reader.len(), files.len());
+        if level == Level::Balanced {
+            assert_eq!(
+                reader.by_index(1)?.compression(),
+                zip::CompressionMethod::Stored
+            );
+        }
+        let mut entry = reader.by_name(name)?;
+        assert_eq!(entry.compression(), zip::CompressionMethod::Deflated);
+        assert_eq!(entry.unix_mode(), Some(0o100644));
+        assert_eq!(entry.crc32(), crc32fast::hash(&records));
+        let offset = entry.data_start().unwrap();
+        let mut restored = Vec::new();
+        std::io::Read::read_to_end(&mut entry, &mut restored)?;
+        assert_eq!(restored, records);
+        let mut bytes = fs::read(&archive)?;
+        bytes[offset as usize + 12] ^= 1;
+        drop(entry);
+        drop(reader);
+        fs::write(&archive, bytes)?;
+        assert!(extract(&archive, None, &root.join(format!("bad-{level:?}")), None).is_err());
+    }
+    opts.level = Level::Balanced;
+    opts.volume = Some(65536);
+    let arc = root.join("split.zip");
+    create(&arc, &files, &opts, &Context::default())?;
+    let dest = root.join("selected");
+    extract(&arc, None, &dest, Some(&HashSet::from([name.to_owned()])))?;
+    assert_eq!(fs::read(dest.join(name))?, records);
+    assert!(!dest.join("Mappa/Ősz.bin").exists());
+    Ok(())
+}
+
+#[test]
+fn single_member_boundaries_and_size_change() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    let mut source = Source {
+        path: root.join("numbers"),
+        name: "numbers".into(),
+        size: 0,
+        is_dir: false,
+    };
+    let opts = Options::new(Format::Zip);
+    for n in [16383, 16384, 16385, 65535, 65536, 4 << 20, (4 << 20) + 1] {
+        let data: Vec<_> = b"2026-12-31,1234567\n"
+            .iter()
+            .copied()
+            .cycle()
+            .take(n)
+            .collect();
+        fs::write(&source.path, &data)?;
+        source.size = n as u64;
+        let path = root.join(format!("{n}.zip"));
+        create(
+            &path,
+            std::slice::from_ref(&source),
+            &opts,
+            &Context::default(),
+        )?;
+        let out = root.join(n.to_string());
+        extract(&path, None, &out, None)?;
+        assert_eq!(fs::read(out.join(&source.name))?, data);
+    }
+    source.size = 16384;
+    assert!(
+        create(
+            &root.join("changed.zip"),
+            &[source],
+            &opts,
+            &Context::default()
+        )
+        .is_err()
+    );
+    Ok(())
+}

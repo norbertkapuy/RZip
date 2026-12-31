@@ -1,6 +1,6 @@
 # RZip – Külső függőségek és licencek
 
-A `desktop` kiadási fordítás 127 külső csomagverziót használ az `aarch64-apple-darwin` célplatformon. A jegyzék a tényleges Cargo-fordításról készült. A felhasználási és terjesztési jogok megítéléséhez külön vizsgálat szükséges.
+A `desktop` kiadási fordítás 129 külső csomagverziót használ az `aarch64-apple-darwin` célplatformon. A jegyzék a tényleges Cargo-fordításról készült. A felhasználási és terjesztési jogok megítéléséhez külön vizsgálat szükséges.
 
 Az [eredeti szövegek és forrásmegjelölések](licences/THIRD_PARTY.txt) azonos fájltartalom esetén közös példányban szerepelnek. Minden szöveg előtt megtalálható a hozzá tartozó csomag, a fájlnév vagy az eredeti cím és a forrásfájl SHA-256 lenyomata. Az alábbi táblázatokban a csomag neve az adott verzió forrására mutat.
 
@@ -8,16 +8,18 @@ Az [eredeti szövegek és forrásmegjelölések](licences/THIRD_PARTY.txt) azono
 
 - **RAR.** A `rar-rs` saját kódjának licence BSD-2-Clause. Az [eredetnyilatkozat](licences/rar-rs/NOTICE) szerint a szerzők nem vettek át kódot a RARLAB UnRAR-megvalósításából. A [külső kódrészek jegyzéke](licences/rar-rs/THIRD_PARTY_LICENSES.md) a rars projektből átvett részeknél külön Apache-2.0 feltételeket rögzít. A rars eredeti szerzőjének [beszámolója](https://bitplane.net/log/2026/05/rars/) és a [RARLAB licencének 10. pontja](https://www.rarlab.com/license.htm) miatt az eredetre vonatkozó kérdést a csomag metaadata önmagában nem dönti el. Az RZiphez nem csomagolunk RARLAB-programot.
 - **ISO, CPIO, XAR.** A hivepack csomagszintű licencmezője az opcionális UnRAR modult is felsorolja. A [modulonkénti leírás](https://docs.rs/crate/hivepack/0.14.0/source/LICENSE.md) külön kezeli a részeket. A vizsgált fordításban a `hivepack/rar` funkció ki van kapcsolva.
+- **Bzip2.** A bzip2-turbo 0.2.5 kódolója és dekódolója [LGPL-2.1-or-later](licences/bzip2-turbo/COPYING) licencű. A csomag tartalmazza a [7-Zip forrásmegjelölését](licences/bzip2-turbo/LICENSE-7ZIP) és az [adapterek MIT-licencét](licences/bzip2-turbo/LICENSE-BZIP2-MIT). A könyvtár a [helyi újralinkelési útmutató](CAB.md) alapján cserélhető.
 - **CAB.** Az [ms-cabinet](licences/ms-cabinet/LICENSE) saját kódja MIT-licencű. Az ms-compress Rustban megvalósított [LZX-dekóderére](licences/ms-compress/src/LZX-NOTICE.md) az LGPL-2.1-or-later, [Quantum-dekóderére](licences/ms-compress/src/QUANTUM-NOTICE.md) az LGPL-2.1-only vonatkozik. A [GNU LGPL 2.1](licences/ms-compress/src/LICENSE-LGPL-2.1) 5–6. szakaszához kapcsolódó [forráscsomag és újralinkelési útmutató](CAB.md) a kiadással együtt biztosítandó.
 - **macOS.** Az [objc2 licencjegyzete](licences/upstream/objc2-LICENSE.md) az Apple SDK használatára is kitér. A platform rendszerkönyvtárai, az Xcode és a Rust eszközlánc külön állnak a Cargo-csomagok jegyzékétől.
 
 ## Rustban megvalósított archívumkezelés
 
-A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. A 7z gyorsításához használt `lzma-turbo` Rust-kódja az `asm` funkcióval architektúrafüggő assembly rutinokat is tartalmaz. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
+A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között nem találtunk C/C++-alapú tömörítőmotort. A `libbz2-rs-sys` Rustban készült. A 7z és az XZ gyorsításához használt `lzma-turbo` Rust-kódja az `asm` funkcióval architektúrafüggő assembly rutinokat is tartalmaz. Az archívumkezelő könyvtárak alábbi funkciólistáját a fordítás ténylegesen engedélyezett beállításai adják.
 
 | Csomag | Engedélyezett funkciók |
 | --- | --- |
 | bzip2 0.6.1 | default |
+| bzip2-turbo 0.2.5 | compress, default |
 | crc-turbo 2.0.0 | alloc, std |
 | deflate64 0.1.12 | default |
 | flate2 1.2.0 | any_impl, any_zlib, default, miniz_oxide, runtime_detection, rust_backend, zlib-rs |
@@ -25,8 +27,8 @@ A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között
 | libbz2-rs-sys 0.2.8 | rust-allocator |
 | lz4_flex 0.14.2 | alloc, checked-decode, default, frame, safe-decode, safe-encode, std |
 | lzma-rust2 0.26.1 | encoder, optimization, sha2, std, xz |
-| lzma-rust2 0.27.0 | encoder, optimization, sha2, std, xz |
-| lzma-turbo 0.12.6 | asm, crc, enc, filters, std |
+| lzma-rust2 0.27.0 | encoder, optimization, std |
+| lzma-turbo 0.12.6 | asm, crc, enc, filters, native-crypto, std, xz |
 | miniz_oxide 0.9.1 | default, simd, simd-adler32, with-alloc |
 | ms-cabinet 0.1.5 | lzx, mszip, quantum |
 | ms-compress 0.2.1 | deflate, lzx, quantum |
@@ -36,6 +38,7 @@ A vizsgált függőségi fában és a dinamikusan kapcsolt könyvtárak között
 | sevenz-turbo 0.31.10 | compress |
 | sirocco 0.4.3 | alloc, default, std |
 | tar 0.4.47 | – |
+| zflate 1.2.0 | – |
 | zip 9.10.1 | _bzip2_any, _deflate-any, aes-crypto, bitstream-io, bzip2, deflate-flate2, deflate-flate2-zlib-rs, deflate64, legacy-zip, lzma, time, xz, zeroize |
 | zlib-rs 0.6.10 | rust-allocator, std |
 | zstandard 0.1.9 | default |
@@ -57,7 +60,7 @@ A vizsgálat a csomagnevekre, az engedélyezett funkciókra, a szokásos natív 
 
 A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scripts/env.sh`, majd a `python3 scripts/licences.py` parancs állítja elő a jegyzéket. A `--check` kapcsoló a dokumentumok módosítása nélkül ellenőrzi az egyezést.
 
-## Normál függőségek (117)
+## Normál függőségek (119)
 
 | Csomag és forrás | Verzió | A csomag licencmezője |
 | --- | --- | --- |
@@ -73,6 +76,7 @@ A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scri
 | [block-buffer](https://docs.rs/crate/block-buffer/0.12.3/source/) | 0.12.3 | `MIT OR Apache-2.0` |
 | [block-padding](https://docs.rs/crate/block-padding/0.4.2/source/) | 0.4.2 | `MIT OR Apache-2.0` |
 | [bzip2](https://docs.rs/crate/bzip2/0.6.1/source/) | 0.6.1 | `MIT OR Apache-2.0` |
+| [bzip2-turbo](https://docs.rs/crate/bzip2-turbo/0.2.5/source/) | 0.2.5 | `LGPL-2.1-or-later AND MIT` |
 | [cbc](https://docs.rs/crate/cbc/0.2.1/source/) | 0.2.1 | `MIT OR Apache-2.0` |
 | [cfg-if](https://docs.rs/crate/cfg-if/1.0.5/source/) | 1.0.5 | `MIT OR Apache-2.0` |
 | [chacha20](https://docs.rs/crate/chacha20/0.10.2/source/) | 0.10.2 | `MIT OR Apache-2.0` |
@@ -175,6 +179,7 @@ A meglévő helyi csomaggyorsítótárral a projekt gyökeréből a `source scri
 | [x-wing](https://docs.rs/crate/x-wing/0.1.1/source/) | 0.1.1 | `Apache-2.0 OR MIT` |
 | [x25519-dalek](https://docs.rs/crate/x25519-dalek/3.0.0/source/) | 3.0.0 | `BSD-3-Clause` |
 | [zeroize](https://docs.rs/crate/zeroize/1.9.2/source/) | 1.9.2 | `Apache-2.0 OR MIT` |
+| [zflate](https://docs.rs/crate/zflate/1.2.0/source/) | 1.2.0 | `MIT` |
 | [zip](https://docs.rs/crate/zip/9.10.1/source/) | 9.10.1 | `MIT` |
 | [zlib-rs](https://docs.rs/crate/zlib-rs/0.6.10/source/) | 0.6.10 | `Zlib` |
 | [zstandard](https://docs.rs/crate/zstandard/0.1.9/source/) | 0.1.9 | `MIT OR Apache-2.0` |

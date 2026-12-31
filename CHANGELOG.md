@@ -1,5 +1,15 @@
 # RZip changelog
 
+## 0.1.6 · Adaptive compression · Build 8
+
+- ZIP selects a Deflate encoder by content. The streaming path remains available for encrypted entries and ZIP64.
+- 7z Balanced adapts to repeated files, numeric records and structured binary data. RAR5 can share a dictionary across similar files and handles empty entries more reliably.
+- Gzip can compress in parallel while producing a single member. Zstandard keeps shared history for repeated data and can process independent frames in parallel.
+- XZ Balanced chooses a block size based on the input. Bzip2 supports parallel compression and extraction. These improvements also apply to compressed TAR files.
+- The relink kit now includes both the CAB and Bzip2 libraries.
+
+[Measurements and limitations](reports/v0.1.6/README.md) · [Installation](README.md#installation)
+
 ## 0.1.5 · Archive performance · Build 7
 
 - **ZIP** extracts eligible Deflate entries with a faster Rust decoder. On large entries, decoding can overlap with checksum verification and writing.
