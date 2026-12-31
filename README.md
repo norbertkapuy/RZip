@@ -24,6 +24,8 @@ Create ZIP, 7z and RAR archives directly from Finder. Drop a folder onto the Doc
 
 ### ZIP · RZip, Keka and BetterZip
 
+RZip 0.1.6 chooses a Deflate encoder based on file content. Encrypted entries and ZIP64 archives still support streaming.
+
 We tested the RZip 0.1.6 Rust engine in Balanced mode on an M3 Max running macOS 27.3. Each row shows the median of six timed runs after a warm-up. All three tools extracted the same ZIP for each input.
 
 | Input | Tool | Create (ms) | ZIP (MiB) | Extract (ms) |
@@ -37,9 +39,22 @@ We tested the RZip 0.1.6 Rust engine in Balanced mode on an M3 Max running macOS
 
 The timer includes process startup and file I/O. Keka ran through its CLI. BetterZip used its bundled 7za helper. We checked the restored contents after every run. Results vary with the hardware, input and compression settings.
 
+### 7z and RAR5 · eight versions of a binary file
+
+If you keep several versions of a file, **7z Balanced** and **RAR5 Strong** can compress the data they share. In this test, both produced archives about 87% smaller than before. Creation was faster, but extraction took longer.
+
+| Mode | Archive (MB) | Create (ms) | Extract (ms) |
+| --- | ---: | ---: | ---: |
+| 7z Balanced | 16.78 → 2.12 | 8.70 → 7.12 | 6.70 → 13.37 |
+| RAR5 Strong | 16.78 → 2.16 | 192.97 → 87.60 | 7.82 → 24.50 |
+
+Each arrow compares the development builds immediately before and after that format’s optimization for 0.1.6. Results depend on how much the files have in common. If you often extract individual files from a RAR archive, try **Balanced** instead of **Strong**.
+
 ### XZ, Bzip2, Gzip and Zstandard · 16 MiB of mixed data
 
-These development measurements show the compression paths introduced in 0.1.6. Each cell gives the median of five runs in milliseconds. Lower is faster.
+Gzip can now compress in parallel while writing a single gzip member. Zstandard can reuse earlier data when patterns repeat and decode independent frames in parallel. XZ Balanced adjusts block size to the input. Bzip2 can use multiple cores for both compression and extraction. These changes also apply to compressed TAR archives.
+
+We measured these formats during development of 0.1.6. Each cell gives the median of five runs in milliseconds. Lower is faster.
 
 | Format | RZip create | Keka create | BetterZip create | RZip extract | Keka extract | BetterZip extract |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
